@@ -1,36 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Register Account{% endblock %}
+
+{% block content %}
 <div class="auth-container">
   <div class="auth-card">
     <div class="auth-header">
-      <div class="auth-badge-icon" aria-hidden="true">🎓</div>
       <h2 class="auth-title">Register Account</h2>
-      <p class="auth-subtitle">At-risk Early-Warning System</p>
     </div>
 
-    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+    <form method="POST" action="{{ url_for('register') }}" novalidate>
       {{ form.hidden_tag() }}
 
-      <div class="form-row">
-        <!-- Full Name -->
+      <div class="form-row-2col">
         <div class="form-group">
           {{ form.full_name.label(class="form-label") }}
-          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. Prof. Sandip Ram") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="e.g. John Doe") }}
           {% for error in form.full_name.errors %}
             <div class="form-error">{{ error }}</div>
           {% endfor %}
         </div>
 
-        <!-- Email -->
         <div class="form-group">
           {{ form.email.label(class="form-label") }}
-          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="user@kusoed.edu.np") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="teacher@ku.edu.np") }}
           {% for error in form.email.errors %}
             <div class="form-error">{{ error }}</div>
           {% endfor %}
         </div>
       </div>
 
-      <div class="form-row">
-        <!-- Password -->
+      <div class="form-row-2col">
         <div class="form-group">
           {{ form.password.label(class="form-label") }}
           {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Min. 8 characters") }}
@@ -39,7 +39,6 @@
           {% endfor %}
         </div>
 
-        <!-- Confirm Password -->
         <div class="form-group">
           {{ form.confirm_password.label(class="form-label") }}
           {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Re-type password") }}
@@ -51,16 +50,16 @@
 
       <div class="form-hint">
         <span>ℹ️</span>
-        <span>Password must include uppercase, lowercase, numbers, and symbols.</span>
+        <span>Password must include uppercase, lowercase, numbers &amp; symbols.</span>
       </div>
 
-      <div class="form-actions">
+      <div>
         {{ form.submit(class="btn btn-primary btn-block") }}
       </div>
     </form>
 
     <div class="auth-footer">
-      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+      Already have an account? <a href="{{ url_for('login') if 'login' in url_map else '#' }}">Sign in</a>
     </div>
   </div>
 </div>
