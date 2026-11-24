@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | KU Early-Warning{% endblock %}
+
+{% block content %}
+<section class="placeholder-page">
+  <h1>{{ page_title }}</h1>
+  <p>{{ page_message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Return to dashboard</a>
+</section>
+{% endblock %}

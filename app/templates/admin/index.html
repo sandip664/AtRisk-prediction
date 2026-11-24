@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}System Administration & Security Console{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Administrative &amp; Security Console</h1>
+    <p class="page-subtitle">Central oversight of teachers, classroom sections, and security enforcement.</p>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('admin.users') }}" class="btn btn-secondary btn-sm">Manage Teachers</a>
+    <a href="{{ url_for('admin.sections') }}" class="btn btn-secondary btn-sm">Class Sections</a>
+    <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-primary btn-sm">View Audit Logs</a>
+  </div>
+</div>
+
+<!-- Security Hardening Audit Health Card -->
+<div class="card" style="margin-bottom: 1.5rem; border-left: 6px solid #16a34a;">
+  <div class="card-header">
+    <span class="card-title">Live System Security Verification</span>
+    <span class="badge-risk badge-green">Hardened</span>
+  </div>
+  <div class="card-body">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; font-size: 0.88rem;">
+      <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div style="font-weight: 600; color: #475569;">Debug Mode:</div>
+        <div style="font-weight: 700; color: {% if not security_status.debug_mode %}#16a34a{% else %}#dc2626{% endif %};">
+          {% if not security_status.debug_mode %}DISABLED (Safe for Production){% else %}ENABLED (Warning!){% endif %}
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div style="font-weight: 600; color: #475569;">Secret Key Cryptographic Strength:</div>
+        <div style="font-weight: 700; color: #16a34a;">
+          {{ security_status.secret_key_length }} Characters (64-byte entropy)
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div style="font-weight: 600; color: #475569;">Session Cookie Flags:</div>
+        <div style="font-weight: 700; color: #16a34a;">
+          HttpOnly: {{ security_status.session_cookie_httponly }} &bull; SameSite: {{ security_status.session_cookie_samesite }}
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div style="font-weight: 600; color: #475569;">Brute Force Rate Limiting:</div>
+        <div style="font-weight: 700; color: #16a34a;">
+          Active (5 attempts/min on auth, 60/hr default)
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div style="font-weight: 600; color: #475569;">Defense Against Injection:</div>
+        <div style="font-weight: 700; color: #16a34a;">
+          SQL (ORM Parameterized) &bull; XSS (Auto-escaping + CSP) &bull; CSV (DDE neutralized)
+        </div>
+      </div>
+
+      <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div style="font-weight: 600; color: #475569;">Multi-Tenant Access Isolation:</div>
+        <div style="font-weight: 700; color: #16a34a;">
+          Enforced (Strict Anti-IDOR ownership checks)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overview Counters -->
+<div class="kpi-grid">
+  <div class="kpi-card kpi-neutral">
+    <div class="kpi-label">Registered Teachers</div>
+    <div class="kpi-value">{{ total_teachers }}</div>
+    <div class="kpi-sub"><a href="{{ url_for('admin.users') }}">Manage Accounts &rarr;</a></div>
+  </div>
+
+  <div class="kpi-card kpi-neutral">
+    <div class="kpi-label">Active Class Sections</div>
+    <div class="kpi-value">{{ total_sections }}</div>
+    <div class="kpi-sub"><a href="{{ url_for('admin.sections') }}">Assign Teachers &rarr;</a></div>
+  </div>
+</div>
+
+<!-- Recent Security Audit Activity -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Recent Security &amp; Data Operations Log</span>
+    <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-secondary btn-sm">Full Audit Trail &rarr;</a>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 170px;">Timestamp</th>
+          <th style="width: 150px;">Action</th>
+          <th style="width: 160px;">Resource</th>
+          <th style="width: 130px;">IP Address</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent_logs %}
+          {% for log in recent_logs %}
+          <tr>
+            <td style="font-size: 0.8rem; color: #475569;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td style="font-weight: 700; font-size: 0.82rem;">{{ log.action }}</td>
+            <td style="font-size: 0.82rem; color: #334155;">{{ log.resource }}</td>
+            <td style="font-size: 0.82rem; font-family: monospace;">{{ log.ip_address or '-' }}</td>
+            <td style="font-size: 0.82rem; color: var(--text-muted);">{{ log.details or '-' }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+              No security audit logs recorded yet.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

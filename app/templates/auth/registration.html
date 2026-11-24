@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - At-Risk Student Tracker{% endblock %}
+
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-form-side">
+    <div class="auth-card">
+      <div class="auth-brand-badge">
+        <div class="badge-icon-wrapper">
+          <img class="university-badge-logo" src="{{ url_for('static', filename='img/ku-logo.webp') }}" alt="Kathmandu University logo">
+        </div>
+      </div>
+
+      <div class="auth-header">
+        <div class="auth-system-name">At-Risk: AN Early Warning System</div>
+        <h1 class="auth-title">Create Account</h1>
+      </div>
+
+      <form method="POST" action="{{ url_for('register') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+          {{ form.full_name.label(class="form-label") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Enter your full name", autocomplete="name") }}
+          {% for error in form.full_name.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.email.label(class="form-label") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="teacher@kusoed.edu.np", autocomplete="email") }}
+          {% for error in form.email.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <div class="password-label-row">
+            {{ form.password.label(class="form-label") }}
+            <button type="button" id="toggleRegPasswordBtn" onclick="togglePasswordVisibility('passwordInput', 'toggleRegPasswordBtn')" class="btn-toggle-password">Show</button>
+          </div>
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="passwordInput", placeholder="At least 8 characters", autocomplete="new-password") }}
+          {% for error in form.password.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <div class="password-label-row">
+            {{ form.confirm_password.label(class="form-label") }}
+            <button type="button" id="toggleConfirmPasswordBtn" onclick="togglePasswordVisibility('confirmPasswordInput', 'toggleConfirmPasswordBtn')" class="btn-toggle-password">Show</button>
+          </div>
+          {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), id="confirmPasswordInput", placeholder="Re-enter your password", autocomplete="new-password") }}
+          {% for error in form.confirm_password.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">Create Account</button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+      </div>
+    </div>
+  </section>
+  <aside class="auth-image-side">
+    <img src="{{ url_for('static', filename='img/kusoed.jpeg') }}" alt="Illustration of a university and student progress dashboard">
+    <div class="auth-image-overlay">
+      <div class="auth-image-copy">
+        <h2>See potential. Support progress.</h2>
+        <p>Use student insights to recognize challenges early and help every learner move forward.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePasswordVisibility(fieldId, btnId) {
+  const field = document.getElementById(fieldId);
+  const button = document.getElementById(btnId);
+  if (!field || !button) return;
+  field.type = field.type === "password" ? "text" : "password";
+  button.textContent = field.type === "password" ? "Show" : "Hide";
+}
+</script>
+{% endblock %}

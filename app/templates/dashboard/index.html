@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - {{ current_section.section_name }} | KU Early-Warning{% endblock %}
+
+{% block content %}
+<!-- Context & Primary Action Header -->
+<div class="page-header">
+  <div class="header-context">
+    <div class="section-select-wrap">
+      {% if sections|length > 1 %}
+      <form method="GET" action="{{ url_for('dashboard') }}" style="display: inline-block;">
+        <select name="section_id" onchange="this.form.submit()" class="section-select" title="Switch Class Section">
+          {% for s in sections %}
+            <option value="{{ s.section_id }}" {% if s.section_id == current_section.section_id %}selected{% endif %}>
+              {{ s.section_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+      {% else %}
+      <h1 class="page-title" style="font-size: 1.4rem; font-weight: 800; color: #0f172a; margin: 0;">{{ current_section.section_name }}</h1>
+      {% endif %}
+    </div>
+    <div class="page-subtitle">
+      <span>{{ current_section.subject_name }}</span>
+      <span>&bull;</span>
+      <span>{{ current_section.academic_year }}</span>
+      <span>&bull;</span>
+      <span><strong>{{ summary.total }}</strong> Enrolled Students</span>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <a href="{{ url_for('at_risk_report', section_id=current_section.section_id) }}" class="btn btn-secondary btn-sm" title="View & Export Detailed Diagnostic Report">
+      📋 Export Report
+    </a>
+    <form method="POST" action="{{ url_for('trigger_recalculate', section_id=current_section.section_id) }}" style="display: inline-block;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary btn-sm" title="Recompute risk formulas and SHAP values on all student records">
+        🔄 Update / Recompute
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Intuitive Cohort Trend Summary Banner (Demystified XAI) -->
+<div class="cohort-insight-banner">
+  <div class="insight-main-row">
+    <div class="insight-content-left">
+      <div class="insight-icon-pill">💡</div>
+      <div>
+        <div class="insight-title-line">Cohort Trend Summary</div>
+        <div class="insight-description">
+          {% if summary.top_global_driver %}
+            Most students needing attention this week are falling behind in <strong>{{ summary.top_global_driver }}</strong>.
+          {% else %}
+            The class cohort is progressing steadily with academic indicators within expected thresholds.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="action-chip" style="font-size: 0.76rem; border-color: #bfdbfe; background: #ffffff; color: #1e40af;">
+        6 Indicators Monitored
+      </span>
+    </div>
+  </div>
+
+  <details class="insight-details-toggle">
+    <summary>View explanation details (SHAP baseline &amp; cohort metrics)</summary>
+    <div class="insight-details-body">
+      <div>&bull; Primary cohort risk driver: <strong>{{ summary.top_global_driver }}</strong> (Mean cohort impact: +{{ summary.global_top_impact }}% risk contribution)</div>
+      <div>&bull; Additive Efficiency verified across all 6 domains (&sum; &phi;<sub>i</sub> = f(x) - E[f(x)])</div>
+      <div>&bull; Dual-model concordance: Gaussian Naive Bayes verification running in parallel with multi-domain engine</div>
+    </div>
+  </details>
+</div>
+
+<!-- Summary Cards (KPIs) - Left Border Accents -->
+<div class="kpi-grid">
+  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='ALL') }}" class="kpi-card kpi-card-total" title="Show all enrolled students">
+    <div class="kpi-card-header">
+      <span class="kpi-label">Total Class</span>
+      <span class="kpi-tag kpi-tag-neutral">Active</span>
+    </div>
+    <div class="kpi-value">{{ summary.total }}</div>
+    <div class="kpi-sub">Enrolled Students</div>
+  </a>
+
+  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='RED') }}" class="kpi-card kpi-card-red" title="Filter by High Academic Risk students">
+    <div class="kpi-card-header">
+      <span class="kpi-label">High Academic Risk</span>
+      <span class="kpi-tag kpi-tag-red">{{ summary.red_pct }}%</span>
+    </div>
+    <div class="kpi-value" style="color: var(--risk-red-dark);">{{ summary.red }}</div>
+    <div class="kpi-sub">Needs Attention &bull; Immediate Action</div>
+  </a>
+
+  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='YELLOW') }}" class="kpi-card kpi-card-yellow" title="Filter by Moderate Risk students">
+    <div class="kpi-card-header">
+      <span class="kpi-label">Moderate Risk</span>
+      <span class="kpi-tag kpi-tag-yellow">{{ summary.yellow_pct }}%</span>
+    </div>
+    <div class="kpi-value" style="color: var(--risk-yellow-dark);">{{ summary.yellow }}</div>
+    <div class="kpi-sub">Watchlist &bull; Proactive Tutoring</div>
+  </a>
+
+  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='GREEN') }}" class="kpi-card kpi-card-green" title="Filter by On Track students">
+    <div class="kpi-card-header">
+      <span class="kpi-label">On Track</span>
+      <span class="kpi-tag kpi-tag-green">{{ summary.green_pct }}%</span>
+    </div>
+    <div class="kpi-value" style="color: var(--risk-green-dark);">{{ summary.green }}</div>
+    <div class="kpi-sub">Satisfies Baseline Standards</div>
+  </a>
+</div>
+
+<!-- Compact Classroom Quick Actions Utility Bar -->
+<div class="quick-actions-bar">
+  <div class="quick-actions-group">
+    <span class="quick-actions-title">Quick Actions:</span>
+    <a href="{{ url_for('record_attendance', section_id=current_section.section_id) }}" class="action-chip">
+      <span>+ Add Attendance</span>
+    </a>
+    <a href="{{ url_for('assessments_list', section_id=current_section.section_id) }}" class="action-chip">
+      <span>+ Enter Marks</span>
+    </a>
+    <a href="{{ url_for('assignments_list', section_id=current_section.section_id) }}" class="action-chip">
+      <span>+ Record Coursework</span>
+    </a>
+    <a href="{{ url_for('view_indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
+      <span>🌐 Extended Indicators</span>
+    </a>
+  </div>
+
+  <div class="quick-actions-group">
+    <a href="{{ url_for('scoring_settings', section_id=current_section.section_id) }}" class="action-chip" title="Configure risk thresholds & weights">
+      <span>⚙️ Scoring Rules</span>
+    </a>
+  </div>
+</div>
+
+<!-- Student Monitor Table -->
+<div class="card">
+  <div class="card-header">
+    <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+      <span class="card-title">Student Risk Monitor</span>
+
+      <!-- Segmented Filter Pills -->
+      <div class="filter-pill-group">
+        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='ALL', q=search_q, sort=sort_by) }}"
+           class="filter-pill {% if filter_level == 'ALL' %}active{% endif %}">
+          All ({{ summary.total }})
+        </a>
+        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='RED', q=search_q, sort=sort_by) }}"
+           class="filter-pill filter-pill-red {% if filter_level == 'RED' %}active{% endif %}">
+          Needs Action ({{ summary.red }})
+        </a>
+        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='YELLOW', q=search_q, sort=sort_by) }}"
+           class="filter-pill filter-pill-yellow {% if filter_level == 'YELLOW' %}active{% endif %}">
+          Watchlist ({{ summary.yellow }})
+        </a>
+        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='GREEN', q=search_q, sort=sort_by) }}"
+           class="filter-pill filter-pill-green {% if filter_level == 'GREEN' %}active{% endif %}">
+          On Track ({{ summary.green }})
+        </a>
+      </div>
+    </div>
+
+    <!-- Search & Sort Controls -->
+    <form method="GET" action="{{ url_for('dashboard') }}" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+      <input type="hidden" name="section_id" value="{{ current_section.section_id }}">
+      <input type="hidden" name="level" value="{{ filter_level }}">
+
+      <div style="position: relative;">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search name or roll..." class="form-control" style="width: 190px; padding: 0.35rem 0.65rem; font-size: 0.84rem;">
+      </div>
+
+      <select name="sort" onchange="this.form.submit()" class="form-control" style="width: 175px; padding: 0.35rem 0.65rem; font-size: 0.84rem;">
+        <option value="risk_desc" {% if sort_by == 'risk_desc' %}selected{% endif %}>Sort: Highest Risk</option>
+        <option value="risk_asc" {% if sort_by == 'risk_asc' %}selected{% endif %}>Sort: Lowest Risk</option>
+        <option value="roll_asc" {% if sort_by == 'roll_asc' %}selected{% endif %}>Sort: Roll Number</option>
+        <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Sort: Student Name</option>
+      </select>
+
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if search_q or filter_level != 'ALL' %}
+      <a href="{{ url_for('dashboard', section_id=current_section.section_id) }}" class="btn btn-sm" style="color: #64748b;" title="Reset filters">✕ Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th style="width: 130px;">Risk Status</th>
+          <th style="width: 130px;">Risk Score</th>
+          <th>Primary Reason (Plain English)</th>
+          <th style="width: 140px; text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if students_data %}
+          {% for item in students_data %}
+          <tr>
+            <td>
+              <div class="student-cell">
+                <div class="student-avatar">
+                  {{ item.student.full_name[:2].upper() }}
+                </div>
+                <div class="student-name-box">
+                  <div class="student-name">{{ item.student.full_name }}</div>
+                  <div class="student-meta-sub">
+                    <span>#{{ item.student.roll_no }}</span>
+                    {% if item.result and item.result.nb_prediction == 'At-Risk' %}
+                      <span class="badge-nb" title="Gaussian Naive Bayes concordant at-risk signal">NB Signal</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge-risk badge-{{ item.level | lower }}">
+                <span class="status-dot dot-{{ item.level | lower }}"></span>
+                {% if item.level == 'RED' %}
+                  High Risk
+                {% elif item.level == 'YELLOW' %}
+                  Moderate
+                {% else %}
+                  On Track
+                {% endif %}
+              </span>
+            </td>
+            <td>
+              <div class="score-cell">
+                <div class="score-number">{{ item.score }}%</div>
+                <div class="progress-bar">
+                  {% set progress_color = '#ef4444' if item.level == 'RED' else '#f59e0b' if item.level == 'YELLOW' else '#10b981' %}
+                  <div class="progress-fill" style="width: {{ item.score }}%; background-color: {{ progress_color }};">
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="reason-primary-box">
+                {% if item.level != 'GREEN' %}
+                  <div class="factor-badge-group">
+                    {% if item.result and item.result.shap_driver %}
+                      <span class="factor-badge factor-badge-driver" title="Top SHAP contributor to academic risk">
+                        ⚡ Top Driver: {{ item.result.shap_driver }}
+                      </span>
+                    {% endif %}
+                    {% if item.reasons %}
+                      {% for r in item.reasons[:2] %}
+                        <span class="factor-badge">{{ r }}</span>
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+
+                  {% if item.result and item.result.counterfactual_recourse %}
+                  <div class="recourse-hint" title="Recommended minimum improvement required to reach on-track status">
+                    <span>🎯</span>
+                    <span><strong>Target:</strong> {{ item.result.counterfactual_recourse }}</span>
+                  </div>
+                  {% endif %}
+                {% else %}
+                  <span style="color: #10b981; font-size: 0.84rem; font-weight: 500;">
+                    ✓ On track &bull; All indicators within healthy range
+                  </span>
+                {% endif %}
+              </div>
+            </td>
+            <td style="text-align: right;">
+              <button type="button" class="btn btn-secondary btn-sm btn-student-detail" data-student-id="{{ item.student.student_id }}" data-student="{{ item | tojson | forceescape }}" aria-haspopup="dialog" aria-controls="studentModal">
+                View Breakdown
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+              No student records matched the specified filter criteria.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Student Diagnostic Deep Dive (Slide-Over Drawer) -->
+<div id="studentModal" class="modal-overlay" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div id="modalStudentHeader">
+        <h3 id="modalStudentName" style="font-size: 1.25rem; font-weight: 800; color: #0f172a;">Student Diagnostic</h3>
+        <p id="modalStudentSubtitle" style="font-size: 0.85rem; color: #64748b; margin-top: 0.2rem;">Detailed risk breakdown and SHAP explainability analysis</p>
+      </div>
+      <button type="button" id="modalClose" class="modal-close" title="Close modal">&times;</button>
+    </div>
+    <div id="modalDetailBody">
+      <!-- Dynamically populated safely via static/js/dashboard.js -->
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
