@@ -7,7 +7,7 @@
   <div class="header-context">
     <div class="section-select-wrap">
       {% if sections|length > 1 %}
-      <form method="GET" action="{{ url_for('dashboard') }}" style="display: inline-block;">
+      <form method="GET" action="{{ url_for('dashboard.index') }}" style="display: inline-block;">
         <select name="section_id" onchange="this.form.submit()" class="section-select" title="Switch Class Section">
           {% for s in sections %}
             <option value="{{ s.section_id }}" {% if s.section_id == current_section.section_id %}selected{% endif %}>
@@ -30,10 +30,10 @@
   </div>
 
   <div class="header-actions">
-    <a href="{{ url_for('at_risk_report', section_id=current_section.section_id) }}" class="btn btn-secondary btn-sm" title="View & Export Detailed Diagnostic Report">
+    <a href="{{ url_for('reports.at_risk_report', section_id=current_section.section_id) }}" class="btn btn-secondary btn-sm" title="View & Export Detailed Diagnostic Report">
       📋 Export Report
     </a>
-    <form method="POST" action="{{ url_for('trigger_recalculate', section_id=current_section.section_id) }}" style="display: inline-block;">
+    <form method="POST" action="{{ url_for('scoring.recalculate', section_id=current_section.section_id) }}" style="display: inline-block;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-primary btn-sm" title="Recompute risk formulas and SHAP values on all student records">
         🔄 Update / Recompute
@@ -77,7 +77,7 @@
 
 <!-- Summary Cards (KPIs) - Left Border Accents -->
 <div class="kpi-grid">
-  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='ALL') }}" class="kpi-card kpi-card-total" title="Show all enrolled students">
+  <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='ALL') }}" class="kpi-card kpi-card-total" title="Show all enrolled students">
     <div class="kpi-card-header">
       <span class="kpi-label">Total Class</span>
       <span class="kpi-tag kpi-tag-neutral">Active</span>
@@ -86,7 +86,7 @@
     <div class="kpi-sub">Enrolled Students</div>
   </a>
 
-  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='RED') }}" class="kpi-card kpi-card-red" title="Filter by High Academic Risk students">
+  <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='RED') }}" class="kpi-card kpi-card-red" title="Filter by High Academic Risk students">
     <div class="kpi-card-header">
       <span class="kpi-label">High Academic Risk</span>
       <span class="kpi-tag kpi-tag-red">{{ summary.red_pct }}%</span>
@@ -95,7 +95,7 @@
     <div class="kpi-sub">Needs Attention &bull; Immediate Action</div>
   </a>
 
-  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='YELLOW') }}" class="kpi-card kpi-card-yellow" title="Filter by Moderate Risk students">
+  <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='YELLOW') }}" class="kpi-card kpi-card-yellow" title="Filter by Moderate Risk students">
     <div class="kpi-card-header">
       <span class="kpi-label">Moderate Risk</span>
       <span class="kpi-tag kpi-tag-yellow">{{ summary.yellow_pct }}%</span>
@@ -104,7 +104,7 @@
     <div class="kpi-sub">Watchlist &bull; Proactive Tutoring</div>
   </a>
 
-  <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='GREEN') }}" class="kpi-card kpi-card-green" title="Filter by On Track students">
+  <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='GREEN') }}" class="kpi-card kpi-card-green" title="Filter by On Track students">
     <div class="kpi-card-header">
       <span class="kpi-label">On Track</span>
       <span class="kpi-tag kpi-tag-green">{{ summary.green_pct }}%</span>
@@ -118,22 +118,22 @@
 <div class="quick-actions-bar">
   <div class="quick-actions-group">
     <span class="quick-actions-title">Quick Actions:</span>
-    <a href="{{ url_for('record_attendance', section_id=current_section.section_id) }}" class="action-chip">
+    <a href="{{ url_for('data_entry.record_attendance', section_id=current_section.section_id) }}" class="action-chip">
       <span>+ Add Attendance</span>
     </a>
-    <a href="{{ url_for('assessments_list', section_id=current_section.section_id) }}" class="action-chip">
+    <a href="{{ url_for('data_entry.assessments_list', section_id=current_section.section_id) }}" class="action-chip">
       <span>+ Enter Marks</span>
     </a>
-    <a href="{{ url_for('assignments_list', section_id=current_section.section_id) }}" class="action-chip">
+    <a href="{{ url_for('data_entry.assignments_list', section_id=current_section.section_id) }}" class="action-chip">
       <span>+ Record Coursework</span>
     </a>
-    <a href="{{ url_for('view_indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
+    <a href="{{ url_for('data_entry.view_indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
       <span>🌐 Extended Indicators</span>
     </a>
   </div>
 
   <div class="quick-actions-group">
-    <a href="{{ url_for('scoring_settings', section_id=current_section.section_id) }}" class="action-chip" title="Configure risk thresholds & weights">
+    <a href="{{ url_for('scoring.settings', section_id=current_section.section_id) }}" class="action-chip" title="Configure risk thresholds & weights">
       <span>⚙️ Scoring Rules</span>
     </a>
   </div>
@@ -147,19 +147,19 @@
 
       <!-- Segmented Filter Pills -->
       <div class="filter-pill-group">
-        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='ALL', q=search_q, sort=sort_by) }}"
+        <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='ALL', q=search_q, sort=sort_by) }}"
            class="filter-pill {% if filter_level == 'ALL' %}active{% endif %}">
           All ({{ summary.total }})
         </a>
-        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='RED', q=search_q, sort=sort_by) }}"
+        <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='RED', q=search_q, sort=sort_by) }}"
            class="filter-pill filter-pill-red {% if filter_level == 'RED' %}active{% endif %}">
           Needs Action ({{ summary.red }})
         </a>
-        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='YELLOW', q=search_q, sort=sort_by) }}"
+        <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='YELLOW', q=search_q, sort=sort_by) }}"
            class="filter-pill filter-pill-yellow {% if filter_level == 'YELLOW' %}active{% endif %}">
           Watchlist ({{ summary.yellow }})
         </a>
-        <a href="{{ url_for('dashboard', section_id=current_section.section_id, level='GREEN', q=search_q, sort=sort_by) }}"
+        <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='GREEN', q=search_q, sort=sort_by) }}"
            class="filter-pill filter-pill-green {% if filter_level == 'GREEN' %}active{% endif %}">
           On Track ({{ summary.green }})
         </a>
@@ -167,7 +167,7 @@
     </div>
 
     <!-- Search & Sort Controls -->
-    <form method="GET" action="{{ url_for('dashboard') }}" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+    <form method="GET" action="{{ url_for('dashboard.index') }}" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
       <input type="hidden" name="section_id" value="{{ current_section.section_id }}">
       <input type="hidden" name="level" value="{{ filter_level }}">
 
@@ -184,7 +184,7 @@
 
       <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
       {% if search_q or filter_level != 'ALL' %}
-      <a href="{{ url_for('dashboard', section_id=current_section.section_id) }}" class="btn btn-sm" style="color: #64748b;" title="Reset filters">✕ Reset</a>
+      <a href="{{ url_for('dashboard.index', section_id=current_section.section_id) }}" class="btn btn-sm" style="color: #64748b;" title="Reset filters">✕ Reset</a>
       {% endif %}
     </form>
   </div>

@@ -10,12 +10,12 @@
 </head>
 <body>
 
-  {% set is_auth_page = request.endpoint in ['login', 'register', 'forgot_password'] %}
+  {% set is_auth_page = request.endpoint in ['auth.login', 'auth.register', 'auth.forgot_password'] %}
 
   <!-- Top Navigation Bar (Hidden on full-screen Login/Register pages) -->
   {% if not is_auth_page %}
   <header class="navbar">
-    <a href="{{ url_for('dashboard') }}" class="navbar-brand">
+    <a href="{{ url_for('dashboard.index') }}" class="navbar-brand">
       <div class="brand-icon">🎓</div>
       <div>
         <div class="brand-title">KU Early-Warning</div>
@@ -28,13 +28,13 @@
         <span class="nav-user-name">{{ current_user.full_name }}</span>
         <span class="nav-user-email">{{ current_user.email }}</span>
       </span>
-      <form method="POST" action="{{ url_for('logout') }}" class="nav-logout-form">
+      <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="nav-btn nav-btn-outline">Logout</button>
       </form>
       {% else %}
-      <a href="{{ url_for('login') }}" class="nav-btn nav-btn-primary">Sign In</a>
-      <a href="{{ url_for('register') }}" class="nav-btn nav-btn-outline">Register</a>
+      <a href="{{ url_for('auth.login') }}" class="nav-btn nav-btn-primary">Sign In</a>
+      <a href="{{ url_for('auth.register') }}" class="nav-btn nav-btn-outline">Register</a>
       {% endif %}
     </div>
   </header>

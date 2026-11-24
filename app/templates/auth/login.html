@@ -17,7 +17,7 @@
         <h2 class="auth-title">Sign In</h2>
         <p class="auth-subtitle">Kathmandu University School of Education</p>
       </div>
-      <form method="POST" action="{{ url_for('login', next=request.args.get('next')) }}" novalidate>
+      <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
         {{ form.hidden_tag() }}
 
       <!-- Email Field -->
@@ -52,7 +52,7 @@
             {{ form.remember(id="remember") }}
             <label for="remember" class="remember-label">{{ form.remember.label.text }}</label>
           </div>
-          <a href="{{ url_for('forgot_password') }}" class="forgot-password-link">Forgot Password?</a>
+          <a href="{{ url_for('auth.forgot_password') }}" class="forgot-password-link">Forgot Password?</a>
         </div>
 
         <div>
@@ -64,7 +64,7 @@
       </form>
 
       <div class="auth-footer">
-        Need an account? <a href="{{ url_for('register') }}">Register here</a>
+        Need an account? <a href="{{ url_for('auth.register') }}">Register here</a>
       </div>
     </div>
   </section>
