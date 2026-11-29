@@ -16,9 +16,9 @@
   {% if not is_auth_page %}
   <header class="navbar">
     <a href="{{ url_for('dashboard.index') }}" class="navbar-brand">
-      <div class="brand-icon">🎓</div>
+      <img src="{{ url_for('static', filename='img/ku-logo.webp') }}" alt="University logo" class="brand-icon">
       <div>
-        <div class="brand-title">KU Early-Warning</div>
+        <div class="brand-title">At-Risk Students Early-Warning</div>
         <div class="brand-subtitle">Department of STEAM Education</div>
       </div>
     </a>
