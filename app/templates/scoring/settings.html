@@ -23,16 +23,16 @@
         RiskScore = &sum; [ w<sub>k</sub> &times; r<sub>k</sub>(s, t) ] &divide; &sum; w<sub>k</sub> &isin; [0, 100]
       </div>
       <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #3b82f6; line-height: 1.4;">
-        Combines <strong>Tier 1 Core Classroom Indicators</strong> (Attendance Trajectories, Formative Assessment Pacing, Assignment Behaviors) with <strong>Tier 2 Extended Modular Indicators</strong> (LMS Utilization, Prerequisite Preparedness, Peer Collaboration).
+        Combines <strong>Core Register Indicators</strong> (Attendance, Marks, and Assignments) with <strong>Extended Indicators</strong> (LMS Engagement, Academic Preparedness, and Peer Collaboration).
       </div>
     </div>
 
     <form method="POST" action="{{ url_for('scoring.scoring_settings', section_id=section.section_id) }}">
       {{ form.hidden_tag() }}
 
-      <!-- 1. Tier 1 Core Classroom Weights -->
+      <!-- 1. Core Register Indicator Weights -->
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
-        <span>📌 1. Tier 1 Core Classroom Weights</span>
+        <span>📌 1. Core Register Indicator Weights</span>
       </h3>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
         <div class="form-group">
@@ -60,12 +60,12 @@
         </div>
       </div>
 
-      <!-- 2. Tier 2 Extended Modular Weights -->
+      <!-- 2. Extended Indicator Weights -->
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; display: flex; align-items: center; justify-content: space-between;">
-        <span>🌐 2. Tier 2 Extended Indicators Weights</span>
+        <span>🌐 2. Extended Indicator Weights</span>
         <label style="font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-          {{ form.enable_tier2() }}
-          <span>Include Tier 2 in Composite Score</span>
+          {{ form.include_extended_indicators() }}
+          <span>Include Extended Indicators in Composite Score</span>
         </label>
       </h3>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
@@ -159,7 +159,7 @@
 
         <div class="form-group">
           <label class="form-label" for="min_prerequisite_grade">🎓 {{ form.min_prerequisite_grade.label }}</label>
-          {{ form.min_prerequisite_grade(class="form-control", step="1.0") }}
+          {{ form.min_prerequisite_grade(class="form-control", step="0.1", min="0", max="4") }}
         </div>
 
         <div class="form-group">

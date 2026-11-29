@@ -30,7 +30,7 @@ def scoring_settings(section_id: int):
         config.w_lms = form.w_lms.data or 0.0
         config.w_preparedness = form.w_preparedness.data or 0.0
         config.w_collaboration = form.w_collaboration.data or 0.0
-        config.enable_tier2 = bool(form.enable_tier2.data)
+        config.include_extended_indicators = bool(form.include_extended_indicators.data)
 
         config.red_threshold = form.red_threshold.data
         config.yellow_threshold = form.yellow_threshold.data
@@ -48,7 +48,11 @@ def scoring_settings(section_id: int):
         config.max_lms_inactivity_days = form.max_lms_inactivity_days.data or 7
         config.min_forum_responses = form.min_forum_responses.data if form.min_forum_responses.data is not None else 2
 
-        config.min_prerequisite_grade = form.min_prerequisite_grade.data or 50.0
+        config.min_prerequisite_grade = (
+            form.min_prerequisite_grade.data
+            if form.min_prerequisite_grade.data is not None
+            else 2.0
+        )
         config.min_diagnostic_score = form.min_diagnostic_score.data or 50.0
 
         config.min_peer_contribution_pct = form.min_peer_contribution_pct.data or 10.0

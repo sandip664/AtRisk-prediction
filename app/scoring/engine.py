@@ -271,7 +271,7 @@ def get_or_create_risk_config(section_id: int) -> RiskConfig:
             w_lms=0.10,
             w_preparedness=0.08,
             w_collaboration=0.07,
-            enable_tier2=True,
+            include_extended_indicators=True,
             red_threshold=60.0,
             yellow_threshold=35.0,
             min_attendance_pct=75.0,
@@ -284,7 +284,7 @@ def get_or_create_risk_config(section_id: int) -> RiskConfig:
             max_late_missing_submissions=2,
             max_lms_inactivity_days=7,
             min_forum_responses=2,
-            min_prerequisite_grade=50.0,
+            min_prerequisite_grade=2.0,
             min_diagnostic_score=50.0,
             min_peer_contribution_pct=10.0,
             min_collaboration_score=50.0,
@@ -298,12 +298,12 @@ def compute_student_component_metrics(student: Student, section_id: int, config:
     """
     Process 3.2 & 3.3: Collect student data & compute operationalized metrics across all 6 indicator domains.
     Operationalized according to Table 1 of the ITEX 499 proposal:
-    1. Attendance Trajectories (Tier 1 Core)
-    2. Formative Assessment Pacing (Tier 1 Core)
-    3. Assignment Submission Behaviors (Tier 1 Core)
-    4. LMS Engagement & Digital Resource Utilization (Tier 2 Extended)
-    5. Academic Preparedness (Tier 2 Extended)
-    6. Peer Collaboration & Social Engagement (Tier 2 Extended)
+    1. Attendance Trajectories (Core Register Indicator)
+    2. Formative Assessment Pacing (Core Register Indicator)
+    3. Assignment Submission Behaviors (Core Register Indicator)
+    4. LMS Engagement & Digital Resource Utilization (Extended Indicator)
+    5. Academic Preparedness (Extended Indicator)
+    6. Peer Collaboration & Social Engagement (Extended Indicator)
     """
     if config is None:
         config = get_or_create_risk_config(section_id)
@@ -437,7 +437,11 @@ def compute_student_component_metrics(student: Student, section_id: int, config:
     # ---------------------------------------------------------
     # 4. Domain 4: LMS Engagement & Digital Resource Utilization
     # ---------------------------------------------------------
-    lms_inactivity_days = getattr(student, "lms_inactivity_days", 1) or 1
+    lms_inactivity_days = (
+        getattr(student, "lms_inactivity_days", 1)
+        if getattr(student, "lms_inactivity_days", None) is not None
+        else 1
+    )
     forum_responses = getattr(student, "forum_responses", 4) if getattr(student, "forum_responses", None) is not None else 4
 
     inactivity_deficit = min(100.0, (lms_inactivity_days / 7.0) * 100.0) if lms_inactivity_days >= 7 else (lms_inactivity_days / 7.0) * 65.0
@@ -447,12 +451,12 @@ def compute_student_component_metrics(student: Student, section_id: int, config:
     # ---------------------------------------------------------
     # 5. Domain 5: Academic Preparedness
     # ---------------------------------------------------------
-    prerequisite_gpa = getattr(student, "prerequisite_gpa", 75.0) if getattr(student, "prerequisite_gpa", None) is not None else 75.0
+    prerequisite_gpa = getattr(student, "prerequisite_gpa", 3.0) if getattr(student, "prerequisite_gpa", None) is not None else 3.0
     diagnostic_score = getattr(student, "diagnostic_score", 70.0) if getattr(student, "diagnostic_score", None) is not None else 70.0
     credit_completion_pct = getattr(student, "credit_completion_pct", 90.0) if getattr(student, "credit_completion_pct", None) is not None else 90.0
     repeat_course = bool(getattr(student, "repeat_course", False))
 
-    prereq_deficit = max(0.0, 100.0 - prerequisite_gpa)
+    prereq_deficit = max(0.0, 100.0 - (prerequisite_gpa / 4.0 * 100.0))
     diag_deficit = max(0.0, 100.0 - diagnostic_score)
     credit_deficit = max(0.0, 100.0 - credit_completion_pct)
     repeat_penalty = 20.0 if repeat_course else 0.0
@@ -490,7 +494,7 @@ def compute_student_component_metrics(student: Student, section_id: int, config:
         "forum_responses": forum_responses,
         "lms_risk": round(lms_risk, 1),
         # Domain 5
-        "prerequisite_gpa": round(prerequisite_gpa, 1),
+        "prerequisite_gpa": round(prerequisite_gpa, 2),
         "diagnostic_score": round(diagnostic_score, 1),
         "credit_completion_pct": round(credit_completion_pct, 1),
         "repeat_course": repeat_course,
@@ -512,13 +516,13 @@ def calculate_risk_for_student(student: Student, config: RiskConfig) -> RiskResu
     metrics = compute_student_component_metrics(student, config.section_id, config)
 
     # Weights configuration
-    enable_tier2 = getattr(config, "enable_tier2", True)
+    include_extended_indicators = getattr(config, "include_extended_indicators", True)
     w_att = config.w_attendance
     w_marks = config.w_marks
     w_assign = config.w_assignment
-    w_lms = getattr(config, "w_lms", 0.10) if enable_tier2 else 0.0
-    w_prep = getattr(config, "w_preparedness", 0.08) if enable_tier2 else 0.0
-    w_peer = getattr(config, "w_collaboration", 0.07) if enable_tier2 else 0.0
+    w_lms = getattr(config, "w_lms", 0.10) if include_extended_indicators else 0.0
+    w_prep = getattr(config, "w_preparedness", 0.08) if include_extended_indicators else 0.0
+    w_peer = getattr(config, "w_collaboration", 0.07) if include_extended_indicators else 0.0
 
     total_w = w_att + w_marks + w_assign + w_lms + w_prep + w_peer
     if total_w <= 0:
@@ -620,10 +624,10 @@ def calculate_risk_for_student(student: Student, config: RiskConfig) -> RiskResu
         })
 
     # Domain 5 Triggers (Academic Preparedness)
-    if metrics["prerequisite_gpa"] < getattr(config, "min_prerequisite_grade", 50.0):
+    if metrics["prerequisite_gpa"] < getattr(config, "min_prerequisite_grade", 2.0):
         reasons.append({
             "factor": "PREPAREDNESS",
-            "message": f"Prerequisite gap: prior domain grade is {metrics['prerequisite_gpa']:.1f}% (minimum pass is {config.min_prerequisite_grade:.1f}%)."
+            "message": f"Prerequisite gap: GPA is {metrics['prerequisite_gpa']:.2f} (minimum is {config.min_prerequisite_grade:.2f} on a 4.0 scale)."
         })
     elif metrics["diagnostic_score"] < getattr(config, "min_diagnostic_score", 50.0):
         reasons.append({
@@ -733,3 +737,7 @@ def recalculate_section_risks(section_id: int) -> int:
 
     db.session.commit()
     return len(students)
+
+
+def recompute_section_risks(section_id: int) -> int:
+    return recalculate_section_risks(section_id)

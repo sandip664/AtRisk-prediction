@@ -12,7 +12,7 @@ from wtforms.validators import DataRequired, NumberRange, ValidationError, Optio
 class RiskConfigForm(FlaskForm):
     """6-Domain Scoring Rules and Thresholds Configuration Form"""
 
-    # 1. Tier 1 Weights (Core Classroom)
+    # Domains 1-3: Core Register Indicators
     w_attendance = FloatField(
         "Domain 1: Attendance Trajectories Weight",
         default=0.25,
@@ -38,7 +38,7 @@ class RiskConfigForm(FlaskForm):
         ]
     )
 
-    # 2. Tier 2 Weights (Extended Modular)
+    # Domains 4-6: Extended Indicators
     w_lms = FloatField(
         "Domain 4: LMS & Digital Resource Weight",
         default=0.10,
@@ -63,7 +63,10 @@ class RiskConfigForm(FlaskForm):
             NumberRange(min=0.0, max=1.0, message="Weight must be between 0.0 and 1.0")
         ]
     )
-    enable_tier2 = BooleanField("Enable Tier 2 Extended Indicators in Scoring", default=True)
+    include_extended_indicators = BooleanField(
+        "Include Extended Indicators in Scoring",
+        default=True,
+    )
 
     # Traffic Light Boundaries
     red_threshold = FloatField(
@@ -147,9 +150,9 @@ class RiskConfigForm(FlaskForm):
 
     # Domain 5 Thresholds
     min_prerequisite_grade = FloatField(
-        "Minimum Prerequisite Grade (%)",
-        default=50.0,
-        validators=[DataRequired(), NumberRange(min=10.0, max=100.0)]
+        "Minimum Prerequisite GPA (0.0-4.0)",
+        default=2.0,
+        validators=[DataRequired(), NumberRange(min=0.0, max=4.0)]
     )
     min_diagnostic_score = FloatField(
         "Minimum Week-1 Diagnostic Score (%)",
