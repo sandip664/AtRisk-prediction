@@ -5,7 +5,7 @@ Implements Process 2.0 (Figure 4.3):
 - 2.2 Record Attendance
 - 2.3 Record Test Marks
 - 2.4 Record Assignment Scores
-All routes strictly enforce ownership verification (anti-IDOR) and input sanitization.
+All routes verify active teacher/admin access to sections and sanitize input.
 """
 
 from datetime import date
@@ -37,10 +37,10 @@ from app.models import (
 from app.data_entry.forms import (
     AssessmentForm,
     AssignmentForm,
-    IndicatorForm,
+    StudentIndicatorsForm,
     StudentForm,
 )
-from app.scoring.engine import recalculate_section_risks
+from app.scoring.engine import recompute_section_risks, recalculate_section_risks
 
 data_entry_bp = Blueprint("data_entry", __name__, url_prefix="/data")
 
@@ -431,12 +431,12 @@ def enter_assignments(assignment_id: int):
 
 
 # ----------------------------------------------------------------------
-# 2.5 Manage 6-Domain Extended Indicators (Tier 2: LMS, Preparedness, Peer)
+# 2.5 Manage Extended Indicators
 # ----------------------------------------------------------------------
 
 @data_entry_bp.route("/sections/<int:section_id>/indicators", methods=["GET"])
 @login_required
-def view_indicators(section_id: int):
+def indicators(section_id: int):
     """View and edit multi-dimensional extended indicators for students in a section."""
     section = verify_section_access(section_id)
     students = Student.query.filter_by(section_id=section_id, is_active=True).order_by(Student.roll_no.asc()).all()
@@ -448,40 +448,49 @@ def view_indicators(section_id: int):
     )
 
 
-@data_entry_bp.route("/students/<int:student_id>/indicators/update", methods=["POST"])
+@data_entry_bp.route(
+    "/students/<int:student_id>/indicators/edit",
+    methods=["GET", "POST"],
+    endpoint="edit_indicators",
+)
 @login_required
-def update_student_indicators(student_id: int):
-    """Update Tier 2 indicator metrics for a specific student."""
+def edit_indicators(student_id: int):
+    """Edit a student's extended indicators and recompute the section scores."""
     student = db.session.get(Student, student_id)
-    if not student:
+    if student is None or not student.active:
         abort(404)
     section = verify_section_access(student.section_id)
 
-    form = IndicatorForm()
-    if not form.validate_on_submit():
-        flash("Please correct the indicator values and try again.", "danger")
-        return redirect(url_for("data_entry.view_indicators", section_id=section.section_id))
+    form = StudentIndicatorsForm(obj=student)
+    if form.validate_on_submit():
+        student.lms_inactivity_days = form.lms_inactivity_days.data
+        student.forum_responses = form.forum_responses.data
+        student.prerequisite_gpa = form.prerequisite_gpa.data
+        student.diagnostic_score = form.diagnostic_score.data
+        student.credit_completion_pct = form.credit_completion_pct.data
+        student.repeat_course = form.repeat_course.data
+        student.peer_collaboration_score = form.peer_collaboration_score.data
+        student.shared_contribution_pct = form.shared_contribution_pct.data
+        recompute_section_risks(section.section_id)
 
-    student.prerequisite_gpa = form.prerequisite_gpa.data
-    student.diagnostic_score = form.diagnostic_score.data
-    student.credit_completion_pct = form.credit_completion_pct.data
-    student.repeat_course = form.repeat_course.data
-    student.lms_inactivity_days = form.lms_inactivity_days.data
-    student.forum_responses = form.forum_responses.data
-    student.peer_collaboration_score = form.peer_collaboration_score.data
-    student.shared_contribution_pct = form.shared_contribution_pct.data
-    db.session.commit()
-    recalculate_section_risks(section.section_id)
+        log_audit(
+            get_current_user().teacher_id,
+            "INDICATORS_UPDATED",
+            f"student_id={student_id}",
+            f"Updated extended indicators for {student.full_name}",
+        )
+        flash(
+            f"Extended indicators for '{student.full_name}' updated successfully.",
+            "success",
+        )
+        return redirect(url_for("data_entry.indicators", section_id=section.section_id))
 
-    log_audit(
-        get_current_user().teacher_id,
-        "INDICATORS_UPDATED",
-        f"student_id={student_id}",
-        f"Updated 6-domain indicators for {student.full_name}"
+    return render_template(
+        "data_entry/edit_indicators.html",
+        form=form,
+        section=section,
+        student=student,
     )
-    flash(f"Extended indicators for '{student.full_name}' updated successfully.", "success")
-
-    return redirect(url_for("data_entry.view_indicators", section_id=section.section_id))
 
 
 @data_entry_bp.route("/sections/<int:section_id>/indicators/template.csv")
@@ -501,7 +510,7 @@ def export_indicators_template(section_id: int):
     writer.writerow([
         sanitize_csv_value("Roll Number"),
         sanitize_csv_value("Full Name"),
-        sanitize_csv_value("Prerequisite Grade (%)"),
+        sanitize_csv_value("Prerequisite GPA (0-4.0)"),
         sanitize_csv_value("Diagnostic Pre-Test (%)"),
         sanitize_csv_value("Credit Completion (%)"),
         sanitize_csv_value("Repeat Course (1/0)"),
@@ -515,7 +524,7 @@ def export_indicators_template(section_id: int):
         writer.writerow([
             sanitize_csv_value(s.roll_no),
             sanitize_csv_value(s.full_name),
-            sanitize_csv_value(str(s.prerequisite_gpa if s.prerequisite_gpa is not None else 75.0)),
+            sanitize_csv_value(str(s.prerequisite_gpa if s.prerequisite_gpa is not None else 3.0)),
             sanitize_csv_value(str(s.diagnostic_score if s.diagnostic_score is not None else 70.0)),
             sanitize_csv_value(str(s.credit_completion_pct if s.credit_completion_pct is not None else 90.0)),
             sanitize_csv_value("1" if s.repeat_course else "0"),
@@ -542,7 +551,7 @@ def upload_indicators_csv(section_id: int):
     file = request.files.get("csv_file")
     if not file or not file.filename or not file.filename.lower().endswith(".csv"):
         flash("Please upload a valid CSV file.", "warning")
-        return redirect(url_for("data_entry.view_indicators", section_id=section_id))
+        return redirect(url_for("data_entry.indicators", section_id=section_id))
 
     text = file.stream.read().decode("utf-8-sig")
     reader = csv.reader(io.StringIO(text))
@@ -575,7 +584,7 @@ def upload_indicators_csv(section_id: int):
         except ValueError:
             abort(400, description=f"CSV row {row_number} contains invalid numeric data.")
         if not (
-            0 <= values[0] <= 100
+            0 <= values[0] <= 4
             and 0 <= values[1] <= 100
             and 0 <= values[2] <= 100
             and values[4] >= 0
@@ -608,4 +617,4 @@ def upload_indicators_csv(section_id: int):
     )
     flash(f"Successfully updated extended indicators for {len(updates)} students.", "success")
 
-    return redirect(url_for("data_entry.view_indicators", section_id=section_id))
+    return redirect(url_for("data_entry.indicators", section_id=section_id))

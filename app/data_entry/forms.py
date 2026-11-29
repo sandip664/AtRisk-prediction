@@ -115,26 +115,34 @@ class AssignmentSubmissionForm(FlaskForm):
     )
 
 
-class IndicatorForm(FlaskForm):
-    prerequisite_gpa = FloatField(
-        validators=[InputRequired(), NumberRange(min=0, max=100)]
-    )
-    diagnostic_score = FloatField(
-        validators=[InputRequired(), NumberRange(min=0, max=100)]
-    )
-    credit_completion_pct = FloatField(
-        validators=[InputRequired(), NumberRange(min=0, max=100)]
-    )
-    repeat_course = BooleanField()
+class StudentIndicatorsForm(FlaskForm):
     lms_inactivity_days = IntegerField(
-        validators=[InputRequired(), NumberRange(min=0, max=60)]
+        "LMS Inactivity (Days)",
+        validators=[InputRequired(), NumberRange(min=0)],
     )
     forum_responses = IntegerField(
-        validators=[InputRequired(), NumberRange(min=0, max=50)]
+        "Forum Responses",
+        validators=[InputRequired(), NumberRange(min=0)],
     )
+    prerequisite_gpa = FloatField(
+        "Prerequisite GPA (0.0-4.0)",
+        validators=[InputRequired(), NumberRange(min=0.0, max=4.0)],
+    )
+    diagnostic_score = FloatField(
+        "Diagnostic Score (%)",
+        validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
+    )
+    credit_completion_pct = FloatField(
+        "Credit Completion (%)",
+        validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
+    )
+    repeat_course = BooleanField("Repeating this course")
     peer_collaboration_score = FloatField(
-        validators=[InputRequired(), NumberRange(min=0, max=100)]
+        "Peer Collaboration Score (%)",
+        validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
     )
     shared_contribution_pct = FloatField(
-        validators=[InputRequired(), NumberRange(min=0, max=100)]
+        "Shared Contribution (%)",
+        validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
     )
+    submit = SubmitField("Save & Recompute Risk")
