@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Assessments & Marks - {{ section.section_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Assessments & Marks &bull; {{ section.section_name }}</h1>
+    <p class="page-subtitle">Manage class tests, quizzes, and examinations.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start;">
+  <!-- Assessments List Table -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Conduct Assessments ({{ assessments|length }})</span>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Assessment Title</th>
+            <th style="width: 140px;">Type</th>
+            <th style="width: 100px;">Max Marks</th>
+            <th style="width: 120px;">Held On</th>
+            <th style="width: 140px; text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if assessments %}
+            {% for a in assessments %}
+            <tr>
+              <td style="font-weight: 700;">{{ a.title }}</td>
+              <td style="text-transform: capitalize;">{{ a.assessment_type | replace('_', ' ') }}</td>
+              <td>{{ a.max_marks }}</td>
+              <td>{{ a.held_on.isoformat() }}</td>
+              <td style="text-align: right;">
+                <a href="{{ url_for('data_entry.enter_marks', assessment_id=a.assessment_id) }}" class="btn btn-primary btn-sm">
+                  Enter Marks &rarr;
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                No assessments created yet. Use the form on the right to create an assessment.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Create Assessment Form -->
+  <div class="card" style="padding: 1.25rem;">
+    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;">Create Assessment</h3>
+    <form method="POST" action="{{ url_for('data_entry.assessments_list', section_id=section.section_id) }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        <label class="form-label" for="title">{{ form.title.label }}</label>
+        {{ form.title(class="form-control", placeholder="e.g. Unit 1 Class Test") }}
+        {% for error in form.title.errors %}
+          <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="assessment_type">{{ form.assessment_type.label }}</label>
+        {{ form.assessment_type(class="form-control") }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="max_marks">{{ form.max_marks.label }}</label>
+        {{ form.max_marks(class="form-control") }}
+        {% for error in form.max_marks.errors %}
+          <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="held_on">{{ form.held_on.label }}</label>
+        {{ form.held_on(class="form-control") }}
+        {% for error in form.held_on.errors %}
+          <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top: 1.25rem;">
+        {{ form.submit(class="btn btn-primary", style="width: 100%;") }}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Record Attendance - {{ section.section_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Attendance Register &bull; {{ section.section_name }}</h1>
+    <p class="page-subtitle">Batch record student presence for scheduled class sessions.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <!-- Date Selector -->
+    <form method="GET" action="{{ url_for('data_entry.record_attendance', section_id=section.section_id) }}" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+      <label for="date" style="font-weight: 600; font-size: 0.88rem; color: #475569;">Session Date:</label>
+      <input type="date" id="date" name="date" value="{{ selected_date }}" onchange="this.form.submit()" class="form-control" style="width: 170px; padding: 0.35rem 0.65rem;">
+      <button type="submit" class="btn btn-secondary btn-sm">Load Date</button>
+    </form>
+
+    <!-- Quick Batch Action -->
+    <div>
+      <button type="button" id="markAllPresentBtn" class="btn btn-secondary btn-sm">
+        ✅ Mark All Present
+      </button>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('data_entry.record_attendance', section_id=section.section_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 100px;">Roll No</th>
+            <th>Student Name</th>
+            <th style="text-align: center; width: 400px;">Attendance Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if students %}
+            {% for s in students %}
+            {% set current_status = attendance_map.get(s.student_id, 'present') %}
+            <tr>
+              <td style="font-weight: 700; color: #475569;">#{{ s.roll_no }}</td>
+              <td>
+                <div class="student-cell">
+                  <div class="student-avatar">{{ s.full_name[:2].upper() }}</div>
+                  <span class="student-name">{{ s.full_name }}</span>
+                </div>
+              </td>
+              <td style="text-align: center;">
+                <div style="display: inline-flex; gap: 1.25rem; font-size: 0.88rem;">
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #166534;">
+                    <input type="radio" name="status_{{ s.student_id }}" value="present" class="att-radio-present" {% if current_status == 'present' %}checked{% endif %}>
+                    <strong>Present</strong>
+                  </label>
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #991b1b;">
+                    <input type="radio" name="status_{{ s.student_id }}" value="absent" class="att-radio-absent" {% if current_status == 'absent' %}checked{% endif %}>
+                    <strong>Absent</strong>
+                  </label>
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #92400e;">
+                    <input type="radio" name="status_{{ s.student_id }}" value="late" class="att-radio-late" {% if current_status == 'late' %}checked{% endif %}>
+                    <strong>Late</strong>
+                  </label>
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #0369a1;">
+                    <input type="radio" name="status_{{ s.student_id }}" value="excused" class="att-radio-excused" {% if current_status == 'excused' %}checked{% endif %}>
+                    <strong>Excused</strong>
+                  </label>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="3" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                No active students in this section.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if students %}
+    <div style="padding: 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn btn-primary">
+        💾 Save Attendance & Update Risk Indicators
+      </button>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("markAllPresentBtn");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".att-radio-present").forEach(radio => {
+        radio.checked = true;
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

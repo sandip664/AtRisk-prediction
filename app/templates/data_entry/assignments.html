@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Assignments - {{ section.section_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Class Assignments &bull; {{ section.section_name }}</h1>
+    <p class="page-subtitle">Track homework, projects, and coursework submissions.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start;">
+  <!-- Assignments List Table -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Assigned Work ({{ assignments|length }})</span>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Assignment Title</th>
+            <th style="width: 120px;">Max Score</th>
+            <th style="width: 130px;">Due Date</th>
+            <th style="width: 140px; text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if assignments %}
+            {% for asg in assignments %}
+            <tr>
+              <td style="font-weight: 700;">{{ asg.title }}</td>
+              <td>{{ asg.max_score }}</td>
+              <td>{{ asg.due_date.isoformat() }}</td>
+              <td style="text-align: right;">
+                <a href="{{ url_for('data_entry.enter_assignments', assignment_id=asg.assignment_id) }}" class="btn btn-primary btn-sm">
+                  Submissions &rarr;
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                No assignments created yet. Use the form on the right to post an assignment.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Create Assignment Form -->
+  <div class="card" style="padding: 1.25rem;">
+    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;">Create Assignment</h3>
+    <form method="POST" action="{{ url_for('data_entry.assignments_list', section_id=section.section_id) }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        <label class="form-label" for="title">{{ form.title.label }}</label>
+        {{ form.title(class="form-control", placeholder="e.g. Assignment 1: Python Basics") }}
+        {% for error in form.title.errors %}
+          <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="max_score">{{ form.max_score.label }}</label>
+        {{ form.max_score(class="form-control") }}
+        {% for error in form.max_score.errors %}
+          <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="due_date">{{ form.due_date.label }}</label>
+        {{ form.due_date(class="form-control") }}
+        {% for error in form.due_date.errors %}
+          <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top: 1.25rem;">
+        {{ form.submit(class="btn btn-primary", style="width: 100%;") }}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Submissions - {{ assignment.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ assignment.title }}</h1>
+    <p class="page-subtitle">
+      Max Score: <strong>{{ assignment.max_score }}</strong> &bull; Due Date: <strong>{{ assignment.due_date.isoformat() }}</strong>
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('data_entry.assignments_list', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Assignments</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Student Submissions Matrix</span>
+    <span style="font-size: 0.85rem; color: var(--text-muted);">Enter completion status and score obtained</span>
+  </div>
+
+  <form method="POST" action="{{ url_for('data_entry.enter_assignments', assignment_id=assignment.assignment_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 100px;">Roll No</th>
+            <th>Student Name</th>
+            <th style="width: 200px;">Submission Status</th>
+            <th style="width: 180px;">Score Obtained</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if students %}
+            {% for s in students %}
+            {% set sub = sub_map.get(s.student_id) %}
+            {% set sub_status = sub.status if sub else 'submitted' %}
+            {% set sub_score = sub.score_obtained if sub else '' %}
+            <tr>
+              <td style="font-weight: 700; color: #475569;">#{{ s.roll_no }}</td>
+              <td>
+                <div class="student-cell">
+                  <div class="student-avatar">{{ s.full_name[:2].upper() }}</div>
+                  <span class="student-name">{{ s.full_name }}</span>
+                </div>
+              </td>
+              <td>
+                <select name="status_{{ s.student_id }}" class="form-control" style="width: 160px; font-size: 0.88rem;">
+                  <option value="submitted" {% if sub_status == 'submitted' %}selected{% endif %}>Submitted (On Time)</option>
+                  <option value="late" {% if sub_status == 'late' %}selected{% endif %}>Submitted (Late)</option>
+                  <option value="missing" {% if sub_status == 'missing' %}selected{% endif %}>Missing / Unsubmitted</option>
+                  <option value="pending" {% if sub_status == 'pending' %}selected{% endif %}>Pending Review</option>
+                </select>
+              </td>
+              <td>
+                <input type="number" step="0.5" min="0" max="{{ assignment.max_score }}"
+                       name="score_{{ s.student_id }}"
+                       value="{{ sub_score }}"
+                       class="form-control"
+                       placeholder="0 - {{ assignment.max_score }}"
+                       style="width: 140px;">
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                No active students in this section.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if students %}
+    <div style="padding: 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn btn-primary">
+        💾 Save Submissions & Recalculate Risks
+      </button>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

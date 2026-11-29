@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Enter Marks - {{ assessment.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ assessment.title }}</h1>
+    <p class="page-subtitle">
+      Max Marks: <strong>{{ assessment.max_marks }}</strong> &bull; Held On: <strong>{{ assessment.held_on.isoformat() }}</strong>
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('data_entry.assessments_list', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Assessments</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Score Entry Matrix</span>
+    <span style="font-size: 0.85rem; color: var(--text-muted);">Enter marks obtained out of {{ assessment.max_marks }}</span>
+  </div>
+
+  <form method="POST" action="{{ url_for('data_entry.enter_marks', assessment_id=assessment.assessment_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 100px;">Roll No</th>
+            <th>Student Name</th>
+            <th style="width: 180px;">Marks Obtained</th>
+            <th style="width: 140px;">Percentage (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if students %}
+            {% for s in students %}
+            {% set obtained = marks_map.get(s.student_id, '') %}
+            <tr>
+              <td style="font-weight: 700; color: #475569;">#{{ s.roll_no }}</td>
+              <td>
+                <div class="student-cell">
+                  <div class="student-avatar">{{ s.full_name[:2].upper() }}</div>
+                  <span class="student-name">{{ s.full_name }}</span>
+                </div>
+              </td>
+              <td>
+                <input type="number" step="0.5" min="0" max="{{ assessment.max_marks }}"
+                       name="marks_{{ s.student_id }}"
+                       value="{{ obtained }}"
+                       class="form-control mark-input"
+                       data-max="{{ assessment.max_marks }}"
+                       placeholder="0 - {{ assessment.max_marks }}"
+                       style="width: 140px;">
+              </td>
+              <td>
+                <span class="mark-pct" style="font-weight: 700; color: #475569;">
+                  {% if obtained != '' %}
+                    {{ ((obtained / assessment.max_marks) * 100) | round(1) }}%
+                  {% else %}
+                    -
+                  {% endif %}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                No active students in this section.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if students %}
+    <div style="padding: 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn btn-primary">
+        💾 Save Assessment Marks & Recalculate Risks
+      </button>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".mark-input").forEach(input => {
+    input.addEventListener("input", () => {
+      const row = input.closest("tr");
+      const pctSpan = row.querySelector(".mark-pct");
+      const maxVal = parseFloat(input.getAttribute("data-max")) || 100;
+      const val = parseFloat(input.value);
+      if (!isNaN(val)) {
+        const pct = Math.max(0, Math.min(100, (val / maxVal) * 100)).toFixed(1);
+        pctSpan.textContent = `${pct}%`;
+      } else {
+        pctSpan.textContent = "-";
+      }
+    });
+  });
+});
+</script>
+{% endblock %}
