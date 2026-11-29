@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Edit Extended Indicators - {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Edit Extended Indicators</h1>
+    <p class="page-subtitle">{{ student.full_name }} &bull; #{{ student.roll_no }} &bull; {{ section.section_name }}</p>
+  </div>
+  <div>
+    <a href="{{ url_for('data_entry.indicators', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Indicators</a>
+  </div>
+</div>
+
+<nav class="quick-actions-bar" aria-label="Section data entry navigation">
+  <div class="quick-actions-group">
+    <a href="{{ url_for('data_entry.students_list', section_id=section.section_id) }}" class="action-chip">Students</a>
+    <a href="{{ url_for('data_entry.record_attendance', section_id=section.section_id) }}" class="action-chip">Attendance</a>
+    <a href="{{ url_for('data_entry.assessments_list', section_id=section.section_id) }}" class="action-chip">Marks</a>
+    <a href="{{ url_for('data_entry.assignments_list', section_id=section.section_id) }}" class="action-chip">Assignments</a>
+    <a href="{{ url_for('data_entry.indicators', section_id=section.section_id) }}" class="action-chip" aria-current="page">Extended Indicators</a>
+  </div>
+</nav>
+
+<div class="card" style="max-width: 860px; margin: 0 auto;">
+  <div class="card-header">
+    <span class="card-title">Update Student Indicators</span>
+  </div>
+  <div style="padding: 1.5rem;">
+    <form method="POST" action="{{ url_for('data_entry.edit_indicators', student_id=student.student_id) }}">
+      {{ form.hidden_tag() }}
+
+      <section aria-labelledby="domain4-title" style="margin-bottom: 1.5rem;">
+        <h2 id="domain4-title" style="font-size: 1rem; font-weight: 800; margin-bottom: 0.85rem;">Domain 4: LMS Engagement</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.lms_inactivity_days.id }}">{{ form.lms_inactivity_days.label }}</label>
+            {{ form.lms_inactivity_days(class="form-control", min="0", step="1") }}
+            {% for error in form.lms_inactivity_days.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.forum_responses.id }}">{{ form.forum_responses.label }}</label>
+            {{ form.forum_responses(class="form-control", min="0", step="1") }}
+            {% for error in form.forum_responses.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="domain5-title" style="margin-bottom: 1.5rem;">
+        <h2 id="domain5-title" style="font-size: 1rem; font-weight: 800; margin-bottom: 0.85rem;">Domain 5: Academic Preparedness</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.prerequisite_gpa.id }}">{{ form.prerequisite_gpa.label }}</label>
+            {{ form.prerequisite_gpa(class="form-control", min="0", max="4", step="0.01") }}
+            {% for error in form.prerequisite_gpa.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.diagnostic_score.id }}">{{ form.diagnostic_score.label }}</label>
+            {{ form.diagnostic_score(class="form-control", min="0", max="100", step="0.1") }}
+            {% for error in form.diagnostic_score.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.credit_completion_pct.id }}">{{ form.credit_completion_pct.label }}</label>
+            {{ form.credit_completion_pct(class="form-control", min="0", max="100", step="0.1") }}
+            {% for error in form.credit_completion_pct.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            {{ form.repeat_course(class="form-check-input") }}
+            <span>{{ form.repeat_course.label.text }}</span>
+          </label>
+        </div>
+      </section>
+
+      <section aria-labelledby="domain6-title" style="margin-bottom: 1.5rem;">
+        <h2 id="domain6-title" style="font-size: 1rem; font-weight: 800; margin-bottom: 0.85rem;">Domain 6: Peer Collaboration</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.peer_collaboration_score.id }}">{{ form.peer_collaboration_score.label }}</label>
+            {{ form.peer_collaboration_score(class="form-control", min="0", max="100", step="0.1") }}
+            {% for error in form.peer_collaboration_score.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.shared_contribution_pct.id }}">{{ form.shared_contribution_pct.label }}</label>
+            {{ form.shared_contribution_pct(class="form-control", min="0", max="100", step="0.1") }}
+            {% for error in form.shared_contribution_pct.errors %}
+              <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.65rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+        <a href="{{ url_for('data_entry.indicators', section_id=section.section_id) }}" class="btn btn-secondary">Cancel</a>
+        {{ form.submit(class="btn btn-primary") }}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

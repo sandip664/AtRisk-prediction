@@ -8,7 +8,7 @@
     <div class="section-meta-pill">
       <span>📚 <strong>Subject:</strong> {{ section.subject_name }}</span>
       <span>&bull;</span>
-      <span>🌐 <strong>Tier 2 Data:</strong> LMS Engagement, Academic Preparedness &amp; Peer Collaboration</span>
+      <span>🌐 <strong>Extended Indicators (Domains 4–6):</strong> LMS Engagement, Academic Preparedness &amp; Peer Collaboration</span>
     </div>
   </div>
   <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
@@ -19,7 +19,16 @@
   </div>
 </div>
 
-<!-- Bulk CSV Upload Card -->
+<nav class="quick-actions-bar" aria-label="Section data entry navigation">
+  <div class="quick-actions-group">
+    <a href="{{ url_for('data_entry.students_list', section_id=section.section_id) }}" class="action-chip">Students</a>
+    <a href="{{ url_for('data_entry.record_attendance', section_id=section.section_id) }}" class="action-chip">Attendance</a>
+    <a href="{{ url_for('data_entry.assessments_list', section_id=section.section_id) }}" class="action-chip">Marks</a>
+    <a href="{{ url_for('data_entry.assignments_list', section_id=section.section_id) }}" class="action-chip">Assignments</a>
+    <a href="{{ url_for('data_entry.indicators', section_id=section.section_id) }}" class="action-chip" aria-current="page">Extended Indicators</a>
+  </div>
+</nav>
+
 <div class="card" style="margin-bottom: 1.5rem; background: #f8fafc; border: 1px dashed #94a3b8;">
   <div class="card-body" style="padding: 1rem 1.25rem;">
     <form method="POST" action="{{ url_for('data_entry.upload_indicators_csv', section_id=section.section_id) }}" enctype="multipart/form-data" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
@@ -28,19 +37,16 @@
         <span style="font-weight: 700; font-size: 0.88rem; color: #1e3a8a;">📁 Bulk Import Indicators via CSV:</span>
         <input type="file" name="csv_file" accept=".csv" required class="form-control" style="width: auto; padding: 0.35rem 0.65rem; font-size: 0.82rem;">
       </div>
-      <button type="submit" class="btn btn-primary btn-sm">
-        ⬆️ Upload &amp; Recompute Risks
-      </button>
+      <button type="submit" class="btn btn-primary btn-sm">⬆️ Upload &amp; Recompute Risks</button>
     </form>
   </div>
 </div>
 
-<!-- Students Indicators Table -->
 <div class="card">
   <div class="card-header">
     <span class="card-title">Student Multi-Dimensional Indicator Roster ({{ students|length }} Enrolled)</span>
     <span style="font-size: 0.82rem; color: var(--text-muted);">
-      Tier 1 metrics (Attendance, Tests, Coursework) update automatically from registers.
+      Core register indicators (Attendance, Marks, Coursework) update automatically from registers.
     </span>
   </div>
 
@@ -58,37 +64,35 @@
       </thead>
       <tbody>
         {% if students %}
-          {% for s in students %}
+          {% for student in students %}
           <tr>
-            <td style="font-weight: 700; color: #475569;">#{{ s.roll_no }}</td>
+            <td style="font-weight: 700; color: #475569;">#{{ student.roll_no }}</td>
             <td>
               <div class="student-cell">
-                <div class="student-avatar">{{ s.full_name[:2].upper() }}</div>
+                <div class="student-avatar">{{ student.full_name[:2].upper() }}</div>
                 <div>
-                  <div class="student-name">{{ s.full_name }}</div>
+                  <div class="student-name">{{ student.full_name }}</div>
                   <div style="font-size: 0.72rem; color: #64748b;">
-                    {% if s.repeat_course %}<span style="color: #dc2626; font-weight: 700;">Repeat Course</span> &bull; {% endif %}
-                    Credits: {{ s.credit_completion_pct or 90 }}%
+                    {% if student.repeat_course %}<span style="color: #dc2626; font-weight: 700;">Repeat Course</span> &bull; {% endif %}
+                    Credits: {{ student.credit_completion_pct if student.credit_completion_pct is not none else 90 }}%
                   </div>
                 </div>
               </div>
             </td>
             <td style="text-align: center; font-size: 0.82rem;">
-              <div>Inactivity: <strong>{{ s.lms_inactivity_days or 1 }}d</strong></div>
-              <div style="color: #64748b;">Forum: <strong>{{ s.forum_responses or 4 }}</strong> replies</div>
+              <div>Inactivity: <strong>{{ student.lms_inactivity_days if student.lms_inactivity_days is not none else 1 }}d</strong></div>
+              <div style="color: #64748b;">Forum: <strong>{{ student.forum_responses if student.forum_responses is not none else 4 }}</strong> replies</div>
             </td>
             <td style="text-align: center; font-size: 0.82rem;">
-              <div>Prereq: <strong>{{ s.prerequisite_gpa or 75 }}%</strong></div>
-              <div style="color: #64748b;">Diag Pre-test: {{ s.diagnostic_score or 70 }}%</div>
+              <div>GPA: <strong>{{ student.prerequisite_gpa if student.prerequisite_gpa is not none else 3.0 }}</strong> / 4.0</div>
+              <div style="color: #64748b;">Diagnostic: {{ student.diagnostic_score if student.diagnostic_score is not none else 70 }}%</div>
             </td>
             <td style="text-align: center; font-size: 0.82rem;">
-              <div>Teamwork: <strong>{{ s.peer_collaboration_score or 80 }}%</strong></div>
-              <div style="color: #64748b;">Contribution: {{ s.shared_contribution_pct or 25 }}%</div>
+              <div>Teamwork: <strong>{{ student.peer_collaboration_score if student.peer_collaboration_score is not none else 80 }}%</strong></div>
+              <div style="color: #64748b;">Contribution: {{ student.shared_contribution_pct if student.shared_contribution_pct is not none else 25 }}%</div>
             </td>
             <td style="text-align: right;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openIndicatorModal('{{ s.student_id }}', '{{ s.full_name }}', '{{ s.roll_no }}', '{{ s.prerequisite_gpa or 75 }}', '{{ s.diagnostic_score or 70 }}', '{{ s.credit_completion_pct or 90 }}', {{ 'true' if s.repeat_course else 'false' }}, '{{ s.lms_inactivity_days or 1 }}', '{{ s.forum_responses or 4 }}', '{{ s.peer_collaboration_score or 80 }}', '{{ s.shared_contribution_pct or 25 }}')">
-                ✏️ Edit
-              </button>
+              <a href="{{ url_for('data_entry.edit_indicators', student_id=student.student_id) }}" class="btn btn-secondary btn-sm">Edit</a>
             </td>
           </tr>
           {% endfor %}
@@ -103,105 +107,4 @@
     </table>
   </div>
 </div>
-
-<!-- Indicator Edit Modal -->
-<div id="indicatorModal" class="modal-overlay">
-  <div class="modal-card" style="max-width: 580px;">
-    <div class="modal-header">
-      <div>
-        <h3 id="editModalTitle" style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">Edit Extended Indicators</h3>
-        <p id="editModalSubtitle" style="font-size: 0.82rem; color: #64748b; margin-top: 0.2rem;"></p>
-      </div>
-      <button type="button" class="modal-close" onclick="closeIndicatorModal()">&times;</button>
-    </div>
-
-    <form id="editIndicatorForm" method="POST" action="">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <h4 style="font-size: 0.9rem; font-weight: 700; color: #1e3a8a; margin-bottom: 0.5rem; text-transform: uppercase;">
-        Domain 4: LMS &amp; Digital Utilization
-      </h4>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
-        <div class="form-group">
-          <label class="form-label">Inactivity (Days)</label>
-          <input type="number" id="inp_lms_days" name="lms_inactivity_days" min="0" max="60" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Forum Posts / Replies</label>
-          <input type="number" id="inp_forum" name="forum_responses" min="0" max="50" class="form-control" required>
-        </div>
-      </div>
-
-      <h4 style="font-size: 0.9rem; font-weight: 700; color: #1e3a8a; margin-bottom: 0.5rem; text-transform: uppercase;">
-        Domain 5: Academic Preparedness
-      </h4>
-      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
-        <div class="form-group">
-          <label class="form-label">Prereq Grade (%)</label>
-          <input type="number" id="inp_prereq" name="prerequisite_gpa" step="0.5" min="0" max="100" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Diag Pre-Test (%)</label>
-          <input type="number" id="inp_diag" name="diagnostic_score" step="0.5" min="0" max="100" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Credits Pass (%)</label>
-          <input type="number" id="inp_credit" name="credit_completion_pct" step="0.5" min="0" max="100" class="form-control" required>
-        </div>
-      </div>
-      <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer;">
-          <input type="checkbox" id="inp_repeat" name="repeat_course" value="1">
-          <span>Student is repeating this course</span>
-        </label>
-      </div>
-
-      <h4 style="font-size: 0.9rem; font-weight: 700; color: #1e3a8a; margin-bottom: 0.5rem; text-transform: uppercase;">
-        Domain 6: Peer Collaboration &amp; Teamwork
-      </h4>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
-        <div class="form-group">
-          <label class="form-label">Teamwork Rating (%)</label>
-          <input type="number" id="inp_teamwork" name="peer_collaboration_score" step="0.5" min="0" max="100" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Shared Contribution (%)</label>
-          <input type="number" id="inp_contrib" name="shared_contribution_pct" step="0.5" min="0" max="100" class="form-control" required>
-        </div>
-      </div>
-
-      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeIndicatorModal()">Cancel</button>
-        <button type="submit" class="btn btn-primary btn-sm">💾 Save &amp; Recalculate Risk</button>
-      </div>
-    </form>
-  </div>
-</div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-function openIndicatorModal(studentId, name, roll, prereq, diag, credit, repeat, lmsDays, forum, teamwork, contrib) {
-  document.getElementById("editModalTitle").textContent = name;
-  document.getElementById("editModalSubtitle").textContent = `Roll No: #${roll}`;
-  document.getElementById("editIndicatorForm").action = `/data/students/${studentId}/indicators/update`;
-
-  document.getElementById("inp_prereq").value = prereq;
-  document.getElementById("inp_diag").value = diag;
-  document.getElementById("inp_credit").value = credit;
-  document.getElementById("inp_repeat").checked = repeat;
-
-  document.getElementById("inp_lms_days").value = lmsDays;
-  document.getElementById("inp_forum").value = forum;
-
-  document.getElementById("inp_teamwork").value = teamwork;
-  document.getElementById("inp_contrib").value = contrib;
-
-  document.getElementById("indicatorModal").classList.add("active");
-}
-
-function closeIndicatorModal() {
-  document.getElementById("indicatorModal").classList.remove("active");
-}
-</script>
 {% endblock %}

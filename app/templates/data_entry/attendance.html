@@ -12,6 +12,16 @@
   </div>
 </div>
 
+<nav class="quick-actions-bar" aria-label="Section data entry navigation">
+  <div class="quick-actions-group">
+    <a href="{{ url_for('data_entry.students_list', section_id=section.section_id) }}" class="action-chip">Students</a>
+    <a href="{{ url_for('data_entry.record_attendance', section_id=section.section_id) }}" class="action-chip" aria-current="page">Attendance</a>
+    <a href="{{ url_for('data_entry.assessments_list', section_id=section.section_id) }}" class="action-chip">Marks</a>
+    <a href="{{ url_for('data_entry.assignments_list', section_id=section.section_id) }}" class="action-chip">Assignments</a>
+    <a href="{{ url_for('data_entry.indicators', section_id=section.section_id) }}" class="action-chip">Extended Indicators</a>
+  </div>
+</nav>
+
 <div class="card">
   <div class="card-header">
     <!-- Date Selector -->
