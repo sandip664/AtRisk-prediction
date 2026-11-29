@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Dashboard - {{ current_section.section_name }} | KU Early-Warning{% endblock %}
+{% block title %}Dashboard{% if current_section %} - {{ current_section.section_name }}{% endif %} | KU Early-Warning{% endblock %}
 
 {% block content %}
+{% if current_section %}
 <!-- Context & Primary Action Header -->
 <div class="page-header">
   <div class="header-context">
@@ -118,6 +119,9 @@
 <div class="quick-actions-bar">
   <div class="quick-actions-group">
     <span class="quick-actions-title">Quick Actions:</span>
+    <a href="{{ url_for('data_entry.students_list', section_id=current_section.section_id) }}" class="action-chip">
+      <span>+ Manage Students</span>
+    </a>
     <a href="{{ url_for('data_entry.record_attendance', section_id=current_section.section_id) }}" class="action-chip">
       <span>+ Add Attendance</span>
     </a>
@@ -127,7 +131,7 @@
     <a href="{{ url_for('data_entry.assignments_list', section_id=current_section.section_id) }}" class="action-chip">
       <span>+ Record Coursework</span>
     </a>
-    <a href="{{ url_for('data_entry.view_indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
+    <a href="{{ url_for('data_entry.indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
       <span>🌐 Extended Indicators</span>
     </a>
   </div>
@@ -281,7 +285,14 @@
         {% else %}
           <tr>
             <td colspan="5" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
-              No student records matched the specified filter criteria.
+              {% if summary.total == 0 %}
+                No students are enrolled in this section yet.
+                <a href="{{ url_for('data_entry.students_list', section_id=current_section.section_id) }}">Enroll Students</a>
+              {% elif summary.unscored %}
+                Risk scores have not been calculated for {{ summary.unscored }} active student(s). Use Update / Recompute to generate them.
+              {% else %}
+                No student records matched the specified filter criteria.
+              {% endif %}
             </td>
           </tr>
         {% endif %}
@@ -305,6 +316,16 @@
     </div>
   </div>
 </div>
+{% else %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">No active sections</span>
+  </div>
+  <div style="padding: 1.5rem;">
+    There are no active sections available. Please contact an administrator to create or activate a section.
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}

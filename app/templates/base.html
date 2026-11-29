@@ -23,7 +23,7 @@
       </div>
     </a>
     <div class="nav-actions">
-      {% if current_user %}
+      {% if current_user.is_authenticated %}
       <span class="nav-user-info">
         <span class="nav-user-name">{{ current_user.full_name }}</span>
         <span class="nav-user-email">{{ current_user.email }}</span>
@@ -32,6 +32,9 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="nav-btn nav-btn-outline">Logout</button>
       </form>
+      {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('admin.index') }}" class="nav-btn nav-btn-outline">Admin Panel</a>
+      {% endif %}
       {% else %}
       <a href="{{ url_for('auth.login') }}" class="nav-btn nav-btn-primary">Sign In</a>
       <a href="{{ url_for('auth.register') }}" class="nav-btn nav-btn-outline">Register</a>
