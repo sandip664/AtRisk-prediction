@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from functools import wraps
 
 from flask import abort, request
-from flask_login import current_user
+from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.models import AuditLog, Section
@@ -32,9 +33,33 @@ def verify_section_access(section_id):
         abort(404)
     if not current_user.is_authenticated:
         abort(401)
-    if current_user.role != "admin" and section.teacher_id != current_user.teacher_id:
+    if not current_user.active or current_user.role not in {"teacher", "admin"}:
         abort(403)
+    if not section.active:
+        abort(404)
     return section
+
+
+def teacher_or_admin_required(view):
+    @login_required
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.active or current_user.role not in {"teacher", "admin"}:
+            abort(403)
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def admin_required(view):
+    @login_required
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.active or current_user.role != "admin":
+            abort(403)
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
 def log_audit(user_id, action, resource, details=""):

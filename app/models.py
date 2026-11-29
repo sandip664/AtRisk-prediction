@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
 
-from flask_login import UserMixin
 from sqlalchemy.orm import synonym
 
 from app.extensions import db
@@ -10,7 +9,7 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
-class User(UserMixin, db.Model):
+class User(db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -20,6 +19,25 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), default="teacher", nullable=False)
     active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+
+    @property
+    def is_active(self) -> bool:
+        return self.active
+
+    @is_active.setter
+    def is_active(self, value: bool) -> None:
+        self.active = value
+
+    @property
+    def is_authenticated(self) -> bool:
+        return True
+
+    @property
+    def is_anonymous(self) -> bool:
+        return False
+
+    def get_id(self) -> str:
+        return str(self.id)
 
     @property
     def teacher_id(self):
@@ -39,9 +57,11 @@ class Section(db.Model):
         nullable=True,
         index=True,
     )
+    active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
 
     teacher = db.relationship("User", backref="sections", lazy=True)
+    is_active = synonym("active")
 
 
 class Student(db.Model):
@@ -57,7 +77,7 @@ class Student(db.Model):
     full_name = db.Column(db.String(120), nullable=False)
     roll_no = db.Column(db.String(30), nullable=False)
     active = db.Column(db.Boolean, default=True, nullable=False)
-    prerequisite_gpa = db.Column(db.Float, default=75.0)
+    prerequisite_gpa = db.Column(db.Float, default=3.0)
     diagnostic_score = db.Column(db.Float, default=70.0)
     credit_completion_pct = db.Column(db.Float, default=90.0)
     repeat_course = db.Column(db.Boolean, default=False)
@@ -188,7 +208,7 @@ class RiskConfig(db.Model):
     w_lms = db.Column(db.Float, default=0.10, nullable=False)
     w_preparedness = db.Column(db.Float, default=0.08, nullable=False)
     w_collaboration = db.Column(db.Float, default=0.07, nullable=False)
-    enable_tier2 = db.Column(db.Boolean, default=True, nullable=False)
+    include_extended_indicators = db.Column(db.Boolean, default=True, nullable=False)
     red_threshold = db.Column(db.Float, default=60.0, nullable=False)
     yellow_threshold = db.Column(db.Float, default=35.0, nullable=False)
     min_attendance_pct = db.Column(db.Float, default=75.0, nullable=False)
@@ -201,7 +221,7 @@ class RiskConfig(db.Model):
     max_late_missing_submissions = db.Column(db.Integer, default=2, nullable=False)
     max_lms_inactivity_days = db.Column(db.Integer, default=7, nullable=False)
     min_forum_responses = db.Column(db.Integer, default=2, nullable=False)
-    min_prerequisite_grade = db.Column(db.Float, default=50.0, nullable=False)
+    min_prerequisite_grade = db.Column(db.Float, default=2.0, nullable=False)
     min_diagnostic_score = db.Column(db.Float, default=50.0, nullable=False)
     min_peer_contribution_pct = db.Column(db.Float, default=10.0, nullable=False)
     min_collaboration_score = db.Column(db.Float, default=50.0, nullable=False)

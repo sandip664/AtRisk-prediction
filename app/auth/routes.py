@@ -1,4 +1,6 @@
-from flask import Blueprint, flash, redirect, render_template, url_for
+from urllib.parse import urlsplit
+
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -12,6 +14,18 @@ from app.auth.forms import (
 
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _safe_next_url(target):
+    if not target or "\\" in target or any(ord(char) < 32 for char in target):
+        return False
+    parsed = urlsplit(target)
+    return (
+        target.startswith("/")
+        and not target.startswith("//")
+        and not parsed.scheme
+        and not parsed.netloc
+    )
 
 
 @auth_bp.route("/", methods=["GET", "POST"])
@@ -41,9 +55,20 @@ def login():
     form = LoginForm()
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data).first()
-        if user and check_password_hash(user.password_hash, form.password.data):
+        password = form.password.data
+        if (
+            user
+            and user.active
+            and password is not None
+            and check_password_hash(user.password_hash, password)
+        ):
             login_user(user, remember=bool(form.remember.data))
             flash("Logged in successfully!", "success")
+            next_page = request.args.get("next")
+            if next_page is not None and _safe_next_url(next_page):
+                return redirect(next_page)
+            if user.role == "admin":
+                return redirect(url_for("admin.index"))
             return redirect(url_for("dashboard.index"))
         flash("Login failed. Check your email and password.", "danger")
 

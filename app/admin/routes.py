@@ -1,17 +1,17 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import login_required
 from werkzeug.security import generate_password_hash
 
 from app.extensions import db
 from app.models import AuditLog, Section, User
 from app.admin.forms import SectionForm, TeacherForm
+from app.security import admin_required
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 @admin_bp.route("/")
-@login_required
+@admin_required
 def index():
     recent_logs = AuditLog.query.order_by(AuditLog.timestamp.desc()).limit(5).all()
     security_status = {
@@ -30,7 +30,7 @@ def index():
 
 
 @admin_bp.route("/users", methods=["GET", "POST"])
-@login_required
+@admin_required
 def users():
     form = TeacherForm()
     if form.validate_on_submit():
@@ -57,7 +57,7 @@ def users():
 
 
 @admin_bp.route("/users/<int:teacher_id>/toggle", methods=["POST"])
-@login_required
+@admin_required
 def toggle_user_status(teacher_id):
     user = db.session.get(User, teacher_id)
     if user:
@@ -68,7 +68,7 @@ def toggle_user_status(teacher_id):
 
 
 @admin_bp.route("/sections", methods=["GET", "POST"])
-@login_required
+@admin_required
 def sections():
     form = SectionForm()
     teachers = User.query.order_by(User.full_name).all()
@@ -94,7 +94,7 @@ def sections():
 
 
 @admin_bp.route("/audit-logs")
-@login_required
+@admin_required
 def audit_logs():
     page = request.args.get("page", 1, type=int)
     logs = AuditLog.query.order_by(AuditLog.timestamp.desc()).paginate(
