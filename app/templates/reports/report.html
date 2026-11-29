@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}At-Risk Student Report - {{ section.section_name }} | KU STEAM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">At-Risk Student Diagnostic Report</h1>
+    <div class="section-meta-pill">
+      <span>📚 <strong>Section:</strong> {{ section.section_name }}</span>
+      <span>&bull;</span>
+      <span>📖 <strong>Subject:</strong> {{ section.subject_name }}</span>
+      <span>&bull;</span>
+      <span>⏱️ <strong>Generated:</strong> {{ report_timestamp }}</span>
+    </div>
+  </div>
+  <div style="display: flex; gap: 0.65rem; align-items: center;">
+    <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+    <a href="{{ url_for('reports.export_csv', section_id=section.section_id) }}" class="btn btn-primary btn-sm">
+      📥 Export Hardened CSV
+    </a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <span class="card-title">Intervention Priority Summary</span>
+    <span style="font-weight: 700; font-size: 0.85rem; color: #dc2626; background: #fee2e2; padding: 0.25rem 0.65rem; border-radius: 9999px;">
+      🚨 {{ flagged_students|length }} Flagged for Intervention
+    </span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 85px;">Roll No</th>
+          <th>Student Profile</th>
+          <th style="width: 130px;">Risk Level</th>
+          <th style="width: 100px;">Score</th>
+          <th style="width: 220px;">SHAP XAI Attribution</th>
+          <th>Diagnostic Triggers</th>
+          <th>Recommended Timely Interventions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if flagged_students %}
+          {% for item in flagged_students %}
+          <tr>
+            <td style="font-weight: 700; color: #475569; font-size: 0.95rem;">
+              #{{ item.student.roll_no }}
+            </td>
+            <td>
+              <div class="student-cell">
+                <div class="student-avatar">
+                  {{ item.student.full_name[:2].upper() }}
+                </div>
+                <div class="student-name-box">
+                  <div class="student-name">{{ item.student.full_name }}</div>
+                  {% if item.nb_prediction == 'At-Risk' %}
+                    <span class="badge-nb" style="width: fit-content; margin-top: 0.2rem;">
+                      NB Concordance
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge-risk badge-{{ item.level | lower }}">
+                <span class="status-dot dot-{{ item.level | lower }}"></span>
+                {{ item.level }}
+              </span>
+            </td>
+            <td style="font-weight: 800; font-size: 1.15rem; color: {% if item.level == 'RED' %}#dc2626{% else %}#d97706{% endif %};">
+              {{ item.score }}%
+            </td>
+            <td>
+              <div style="background: #f8fafc; border: 1px solid #c7d2fe; border-radius: 6px; padding: 0.5rem 0.65rem; font-size: 0.78rem;">
+                <div style="font-weight: 700; color: #3730a3; margin-bottom: 0.25rem;">
+                  ⚡ {{ item.shap_driver }}
+                </div>
+                <div style="color: #475569; font-family: monospace; line-height: 1.4;">
+                  Base: {{ item.shap_base_val }}%<br>
+                  &phi;<sub>att</sub>: <span style="font-weight: 700; color: {% if item.shap_att_val > 0 %}#dc2626{% elif item.shap_att_val < 0 %}#16a34a{% else %}#475569{% endif %};">{% if item.shap_att_val > 0 %}+{% endif %}{{ item.shap_att_val }}%</span><br>
+                  &phi;<sub>marks</sub>: <span style="font-weight: 700; color: {% if item.shap_marks_val > 0 %}#dc2626{% elif item.shap_marks_val < 0 %}#16a34a{% else %}#475569{% endif %};">{% if item.shap_marks_val > 0 %}+{% endif %}{{ item.shap_marks_val }}%</span><br>
+                  &phi;<sub>asg</sub>: <span style="font-weight: 700; color: {% if item.shap_asg_val > 0 %}#dc2626{% elif item.shap_asg_val < 0 %}#16a34a{% else %}#475569{% endif %};">{% if item.shap_asg_val > 0 %}+{% endif %}{{ item.shap_asg_val }}%</span><br>
+                  &phi;<sub>lms</sub>: <span style="font-weight: 700; color: {% if item.shap_lms_val > 0 %}#dc2626{% elif item.shap_lms_val < 0 %}#16a34a{% else %}#475569{% endif %};">{% if item.shap_lms_val > 0 %}+{% endif %}{{ item.shap_lms_val }}%</span><br>
+                  &phi;<sub>prep</sub>: <span style="font-weight: 700; color: {% if item.shap_prep_val > 0 %}#dc2626{% elif item.shap_prep_val < 0 %}#16a34a{% else %}#475569{% endif %};">{% if item.shap_prep_val > 0 %}+{% endif %}{{ item.shap_prep_val }}%</span><br>
+                  &phi;<sub>peer</sub>: <span style="font-weight: 700; color: {% if item.shap_peer_val > 0 %}#dc2626{% elif item.shap_peer_val < 0 %}#16a34a{% else %}#475569{% endif %};">{% if item.shap_peer_val > 0 %}+{% endif %}{{ item.shap_peer_val }}%</span>
+                </div>
+                {% if item.counterfactual_recourse %}
+                <div style="margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; color: #1e40af; font-size: 0.74rem;">
+                  <strong>🎯 Recourse:</strong> {{ item.counterfactual_recourse }}
+                </div>
+                {% endif %}
+              </div>
+            </td>
+            <td style="font-size: 0.85rem;">
+              {% for r in item.reasons %}
+                <div class="reason-pill" style="color: {% if item.level == 'RED' %}#991b1b{% else %}#92400e{% endif %};">
+                  <span>&bull;</span>
+                  <span>{{ r }}</span>
+                </div>
+              {% endfor %}
+            </td>
+            <td style="font-size: 0.85rem;">
+              <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.3rem;">
+                {% for act in item.interventions %}
+                  <li style="color: #0369a1; font-weight: 500; display: flex; align-items: baseline; gap: 0.35rem;">
+                    <span>&check;</span>
+                    <span>{{ act }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 2.5rem; color: #166534; background: #f0fdf4;">
+              🎉 Excellent! No students in this section currently exceed the At-Risk thresholds.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="padding: 1.25rem; background: #f8fafc; border-left: 4px solid #3b82f6;">
+  <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; color: #0f172a;">
+    Notice on Ethical Decision Support:
+  </h4>
+  <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
+    As outlined in the research methodology (Timalsina &amp; Shakya, 2026; Veerasamy et al., 2021), these risk scores are diagnostic indicators designed solely to assist the teacher's professional judgement. Early identification provides lead time for tutoring, counseling, and parent communication weeks before terminal examinations.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Authentication Required (401) - Academic Risk Dashboard{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 3rem auto; text-align: center; padding: 2.5rem 1.5rem;">
+  <div style="font-size: 3.5rem; color: #3b82f6; margin-bottom: 1rem;">🔒 401</div>
+  <h2 style="font-size: 1.5rem; margin-bottom: 0.75rem;">Authentication Required</h2>
+  <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+    Please sign in with valid teacher credentials to view this resource.
+  </p>
+  <div>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Sign In</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Scoring Rules - {{ section.section_name }} | KU STEAM{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">6-Domain Risk Scoring Configuration &bull; {{ section.section_name }}</h1>
+    <p class="page-subtitle">Configure mathematical indicator weights, traffic-light thresholds, and operationalized warning cutoffs (Proposal Table 1).</p>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+  </div>
+</div>
+
+<div style="max-width: 860px; margin: 0 auto;">
+  <div class="card" style="padding: 1.75rem;">
+    <!-- Multi-Dimensional Mathematical Foundation Callout -->
+    <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 1.1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.88rem; color: #1e3a8a;">
+      <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem;">
+        Multi-Dimensional Weighted Risk Scoring Formula (Section 4.5.1):
+      </div>
+      <div style="font-family: monospace; font-size: 0.82rem; background: white; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #bfdbfe; margin-top: 0.35rem;">
+        RiskScore = &sum; [ w<sub>k</sub> &times; r<sub>k</sub>(s, t) ] &divide; &sum; w<sub>k</sub> &isin; [0, 100]
+      </div>
+      <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #3b82f6; line-height: 1.4;">
+        Combines <strong>Tier 1 Core Classroom Indicators</strong> (Attendance Trajectories, Formative Assessment Pacing, Assignment Behaviors) with <strong>Tier 2 Extended Modular Indicators</strong> (LMS Utilization, Prerequisite Preparedness, Peer Collaboration).
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('scoring.scoring_settings', section_id=section.section_id) }}">
+      {{ form.hidden_tag() }}
+
+      <!-- 1. Tier 1 Core Classroom Weights -->
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+        <span>📌 1. Tier 1 Core Classroom Weights</span>
+      </h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label class="form-label" for="w_attendance">📅 {{ form.w_attendance.label }}</label>
+          {{ form.w_attendance(class="form-control", step="0.01", min="0.0", max="1.0") }}
+          {% for error in form.w_attendance.errors %}
+            <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="w_marks">📝 {{ form.w_marks.label }}</label>
+          {{ form.w_marks(class="form-control", step="0.01", min="0.0", max="1.0") }}
+          {% for error in form.w_marks.errors %}
+            <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="w_assignment">📂 {{ form.w_assignment.label }}</label>
+          {{ form.w_assignment(class="form-control", step="0.01", min="0.0", max="1.0") }}
+          {% for error in form.w_assignment.errors %}
+            <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- 2. Tier 2 Extended Modular Weights -->
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; display: flex; align-items: center; justify-content: space-between;">
+        <span>🌐 2. Tier 2 Extended Indicators Weights</span>
+        <label style="font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          {{ form.enable_tier2() }}
+          <span>Include Tier 2 in Composite Score</span>
+        </label>
+      </h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label class="form-label" for="w_lms">💻 {{ form.w_lms.label }}</label>
+          {{ form.w_lms(class="form-control", step="0.01", min="0.0", max="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="w_preparedness">🎓 {{ form.w_preparedness.label }}</label>
+          {{ form.w_preparedness(class="form-control", step="0.01", min="0.0", max="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="w_collaboration">🤝 {{ form.w_collaboration.label }}</label>
+          {{ form.w_collaboration(class="form-control", step="0.01", min="0.0", max="1.0") }}
+        </div>
+      </div>
+
+      <!-- 3. Traffic-Light Risk Thresholds -->
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem;">
+        🚦 3. Traffic-Light Risk Boundaries
+      </h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label class="form-label" for="red_threshold" style="color: #dc2626;">🔴 {{ form.red_threshold.label }} (%)</label>
+          {{ form.red_threshold(class="form-control", step="1.0", min="1.0", max="100.0") }}
+          {% for error in form.red_threshold.errors %}
+            <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="yellow_threshold" style="color: #d97706;">🟡 {{ form.yellow_threshold.label }} (%)</label>
+          {{ form.yellow_threshold(class="form-control", step="1.0", min="1.0", max="100.0") }}
+          {% for error in form.yellow_threshold.errors %}
+            <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- 4. Operationalized Warning Triggers (Table 1) -->
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem;">
+        ⚠️ 4. Diagnostic Early-Warning Triggers (Proposal Table 1)
+      </h3>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div class="form-group">
+          <label class="form-label" for="min_attendance_pct">📅 {{ form.min_attendance_pct.label }}</label>
+          {{ form.min_attendance_pct(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="max_consecutive_absences">🏃 {{ form.max_consecutive_absences.label }}</label>
+          {{ form.max_consecutive_absences(class="form-control") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="max_attendance_velocity_drop">📉 {{ form.max_attendance_velocity_drop.label }}</label>
+          {{ form.max_attendance_velocity_drop(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_marks_pct">📝 {{ form.min_marks_pct.label }}</label>
+          {{ form.min_marks_pct(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="max_formative_lag_days">⏱️ {{ form.max_formative_lag_days.label }}</label>
+          {{ form.max_formative_lag_days(class="form-control", step="0.5") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_assignment_pct">📂 {{ form.min_assignment_pct.label }}</label>
+          {{ form.min_assignment_pct(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="max_late_missing_submissions">⏰ {{ form.max_late_missing_submissions.label }}</label>
+          {{ form.max_late_missing_submissions(class="form-control") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="max_lms_inactivity_days">💻 {{ form.max_lms_inactivity_days.label }}</label>
+          {{ form.max_lms_inactivity_days(class="form-control") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_forum_responses">💬 {{ form.min_forum_responses.label }}</label>
+          {{ form.min_forum_responses(class="form-control") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_prerequisite_grade">🎓 {{ form.min_prerequisite_grade.label }}</label>
+          {{ form.min_prerequisite_grade(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_diagnostic_score">🩺 {{ form.min_diagnostic_score.label }}</label>
+          {{ form.min_diagnostic_score(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_peer_contribution_pct">🤝 {{ form.min_peer_contribution_pct.label }}</label>
+          {{ form.min_peer_contribution_pct(class="form-control", step="1.0") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="min_collaboration_score">🤝 {{ form.min_collaboration_score.label }}</label>
+          {{ form.min_collaboration_score(class="form-control", step="1.0") }}
+          {% for error in form.min_collaboration_score.errors %}
+            <div style="color: var(--risk-red); font-size: 0.8rem; margin-top: 0.25rem;">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+        {{ form.submit(class="btn btn-primary", style="padding: 0.65rem 1.5rem;") }}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

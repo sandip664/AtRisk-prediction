@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Bad Request (400) - Academic Risk Dashboard{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 3rem auto; text-align: center; padding: 2.5rem 1.5rem;">
+  <div style="font-size: 3.5rem; color: #d97706; margin-bottom: 1rem;">⚠️ 400</div>
+  <h2 style="font-size: 1.5rem; margin-bottom: 0.75rem;">Bad Request</h2>
+  <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+    {{ message or "The request was invalid or could not be processed by the server." }}
+  </p>
+  <div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}
