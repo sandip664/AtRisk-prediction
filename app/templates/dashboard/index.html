@@ -2,9 +2,55 @@
 {% block title %}Dashboard{% if current_section %} - {{ current_section.section_name }}{% endif %} | KU Early-Warning{% endblock %}
 
 {% block content %}
+<aside class="dashboard-sidebar" aria-label="Dashboard sidebar">
+  <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand">
+    <img src="{{ url_for('static', filename='img/logo-KU.png') }}" alt="University logo" class="brand-icon">
+    <span>
+      <span class="brand-title">At-Risk Students Early-Warning</span>
+      <span class="brand-subtitle">Department of STEAM Education</span>
+    </span>
+  </a>
+
+  <div class="sidebar-profile">
+    <span class="sidebar-profile-name">{{ current_user.full_name }}</span>
+    <span class="sidebar-profile-email">{{ current_user.email }}</span>
+    <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="nav-btn nav-btn-outline">Logout</button>
+    </form>
+    {% if current_user.role == 'admin' %}
+    <a href="{{ url_for('admin.index') }}" class="nav-btn nav-btn-outline">Admin Panel</a>
+    {% endif %}
+  </div>
+
+  <nav class="sidebar-navigation" aria-label="Dashboard navigation">
+    <a href="#dashboard-overview" class="sidebar-nav-link is-active" aria-current="page">Class Summary</a>
+    {% if current_section %}
+    <a href="#student-risk-monitor" class="sidebar-nav-link sidebar-nav-monitor">
+      <span>Student Risk Monitor</span>
+      <span class="sidebar-count">{{ summary.total }}</span>
+    </a>
+    {% endif %}
+  </nav>
+</aside>
+
+<div class="dashboard-content">
 {% if current_section %}
+<section id="dashboard-overview" class="dashboard-overview" aria-label="Class overview">
 <!-- Context & Primary Action Header -->
 <div class="page-header">
+  <div class="header-actions">
+    <a href="{{ url_for('reports.at_risk_report', section_id=current_section.section_id) }}" class="btn btn-secondary btn-sm" title="View & Export Detailed Diagnostic Report">
+      Export Report
+    </a>
+    <form method="POST" action="{{ url_for('scoring.recalculate', section_id=current_section.section_id) }}" style="display: inline-block;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary btn-sm" title="Recompute risk formulas and SHAP values on all student records">
+        Update / Recompute
+      </button>
+    </form>
+  </div>
+
   <div class="header-context">
     <div class="section-select-wrap">
       {% if sections|length > 1 %}
@@ -29,25 +75,12 @@
       <span><strong>{{ summary.total }}</strong> Enrolled Students</span>
     </div>
   </div>
-
-  <div class="header-actions">
-    <a href="{{ url_for('reports.at_risk_report', section_id=current_section.section_id) }}" class="btn btn-secondary btn-sm" title="View & Export Detailed Diagnostic Report">
-      📋 Export Report
-    </a>
-    <form method="POST" action="{{ url_for('scoring.recalculate', section_id=current_section.section_id) }}" style="display: inline-block;">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="btn btn-primary btn-sm" title="Recompute risk formulas and SHAP values on all student records">
-        🔄 Update / Recompute
-      </button>
-    </form>
-  </div>
 </div>
 
 <!-- Intuitive Cohort Trend Summary Banner (Demystified XAI) -->
 <div class="cohort-insight-banner">
   <div class="insight-main-row">
     <div class="insight-content-left">
-      <div class="insight-icon-pill">💡</div>
       <div>
         <div class="insight-title-line">Cohort Trend Summary</div>
         <div class="insight-description">
@@ -76,7 +109,7 @@
   </details>
 </div>
 
-<!-- Summary Cards (KPIs) - Left Border Accents -->
+<!-- Summary Cards (KPIs) -->
 <div class="kpi-grid">
   <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, level='ALL') }}" class="kpi-card kpi-card-total" title="Show all enrolled students">
     <div class="kpi-card-header">
@@ -132,18 +165,22 @@
       <span>+ Record Coursework</span>
     </a>
     <a href="{{ url_for('data_entry.indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
-      <span>🌐 Extended Indicators</span>
+      <span>Extended Indicators</span>
     </a>
   </div>
 
   <div class="quick-actions-group">
     <a href="{{ url_for('scoring.scoring_settings', section_id=current_section.section_id) }}" class="action-chip" title="Configure risk thresholds & weights">
-      <span>⚙️ Scoring Rules</span>
+    <span>Scoring Rules</span>
     </a>
   </div>
 </div>
 
-<!-- Student Monitor Table -->
+<!-- End class overview -->
+</section>
+
+<!-- Student Risk Monitor -->
+<section id="student-risk-monitor" class="student-risk-monitor" aria-label="Student Risk Monitor">
 <div class="card">
   <div class="card-header">
     <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
@@ -188,7 +225,7 @@
 
       <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
       {% if search_q or filter_level != 'ALL' %}
-      <a href="{{ url_for('dashboard.index', section_id=current_section.section_id) }}" class="btn btn-sm" style="color: #64748b;" title="Reset filters">✕ Reset</a>
+      <a href="{{ url_for('dashboard.index', section_id=current_section.section_id, tab='monitor') }}" class="btn btn-sm" style="color: #64748b;" title="Reset filters">Reset</a>
       {% endif %}
     </form>
   </div>
@@ -252,7 +289,7 @@
                   <div class="factor-badge-group">
                     {% if item.result and item.result.shap_driver %}
                       <span class="factor-badge factor-badge-driver" title="Top SHAP contributor to academic risk">
-                        ⚡ Top Driver: {{ item.result.shap_driver }}
+                        Top Driver: {{ item.result.shap_driver }}
                       </span>
                     {% endif %}
                     {% if item.reasons %}
@@ -264,13 +301,12 @@
 
                   {% if item.result and item.result.counterfactual_recourse %}
                   <div class="recourse-hint" title="Recommended minimum improvement required to reach on-track status">
-                    <span>🎯</span>
                     <span><strong>Target:</strong> {{ item.result.counterfactual_recourse }}</span>
                   </div>
                   {% endif %}
                 {% else %}
                   <span style="color: #10b981; font-size: 0.84rem; font-weight: 500;">
-                    ✓ On track &bull; All indicators within healthy range
+                    On track &bull; All indicators within healthy range
                   </span>
                 {% endif %}
               </div>
@@ -300,6 +336,7 @@
     </table>
   </div>
 </div>
+</section>
 
 <!-- Modal: Student Diagnostic Deep Dive (Slide-Over Drawer) -->
 <div id="studentModal" class="modal-overlay" aria-hidden="true">
@@ -317,7 +354,7 @@
   </div>
 </div>
 {% else %}
-<div class="card">
+<div id="dashboard-overview" class="card">
   <div class="card-header">
     <span class="card-title">No active sections</span>
   </div>
@@ -326,6 +363,7 @@
   </div>
 </div>
 {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}
