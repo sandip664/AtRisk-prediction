@@ -1,4 +1,56 @@
 (() => {
+  const overview = document.getElementById('dashboard-overview');
+  const riskMonitor = document.getElementById('student-risk-monitor');
+  const navigationLinks = document.querySelectorAll('.sidebar-nav-link');
+
+  if (overview && riskMonitor) {
+    function activateView(showMonitor) {
+      overview.hidden = showMonitor;
+      riskMonitor.hidden = !showMonitor;
+
+      navigationLinks.forEach((link) => {
+        const active = link.hash === (showMonitor ? '#student-risk-monitor' : '#dashboard-overview');
+        link.classList.toggle('is-active', active);
+        if (active) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    const activateViewFromLocation = () => {
+      const hash = window.location.hash;
+      const filterParams = new URLSearchParams(window.location.search);
+      const hasMonitorFilters = ['level', 'risk', 'q', 'search', 'sort']
+        .some((name) => filterParams.has(name));
+      const showMonitor = hash === '#student-risk-monitor'
+        || hash === '#student-monitor'
+        || (hash !== '#dashboard-overview'
+          && (hasMonitorFilters || filterParams.get('tab') === 'monitor'));
+      activateView(showMonitor);
+    };
+
+    navigationLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const showMonitor = link.hash === '#student-risk-monitor';
+        if (link.hash !== '#dashboard-overview' && !showMonitor) {
+          return;
+        }
+
+        event.preventDefault();
+        activateView(showMonitor);
+        if (window.location.hash !== link.hash) {
+          window.history.pushState(null, '', link.hash);
+        }
+      });
+    });
+
+    activateViewFromLocation();
+    window.addEventListener('hashchange', activateViewFromLocation);
+    window.addEventListener('popstate', activateViewFromLocation);
+  }
+
   const modal = document.getElementById('studentModal');
   const closeButton = document.getElementById('modalClose');
   const studentName = document.getElementById('modalStudentName');
