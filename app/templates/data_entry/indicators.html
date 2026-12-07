@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Extended 6-Domain Indicators - {{ section.section_name }} | KU STEAM{% endblock %}
+{% block title %}Student Indicators - {{ section.section_name }} | KU STEAM{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-title">Extended 6-Domain Indicators &bull; {{ section.section_name }}</h1>
+    <h1 class="page-title">Student Indicators | {{ section.section_name }}</h1>
     <div class="section-meta-pill">
-      <span>📚 <strong>Subject:</strong> {{ section.subject_name }}</span>
+      <span><strong>Subject:</strong> {{ section.subject_name }}</span>
       <span>&bull;</span>
-      <span>🌐 <strong>Extended Indicators (Domains 4–6):</strong> LMS Engagement, Academic Preparedness &amp; Peer Collaboration</span>
+      <span>LMS Engagement, Academic Preparedness &amp; Peer Collaboration</span>
     </div>
   </div>
   <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
     <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
     <a href="{{ url_for('data_entry.export_indicators_template', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">
-      📥 Download CSV Template
+      Download CSV Template
     </a>
   </div>
 </div>
@@ -25,7 +25,6 @@
     <a href="{{ url_for('data_entry.record_attendance', section_id=section.section_id) }}" class="action-chip">Attendance</a>
     <a href="{{ url_for('data_entry.assessments_list', section_id=section.section_id) }}" class="action-chip">Marks</a>
     <a href="{{ url_for('data_entry.assignments_list', section_id=section.section_id) }}" class="action-chip">Assignments</a>
-    <a href="{{ url_for('data_entry.indicators', section_id=section.section_id) }}" class="action-chip" aria-current="page">Extended Indicators</a>
   </div>
 </nav>
 
@@ -34,10 +33,10 @@
     <form method="POST" action="{{ url_for('data_entry.upload_indicators_csv', section_id=section.section_id) }}" enctype="multipart/form-data" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-        <span style="font-weight: 700; font-size: 0.88rem; color: #1e3a8a;">📁 Bulk Import Indicators via CSV:</span>
+        <span style="font-weight: 700; font-size: 0.88rem; color: #1e3a8a;">Bulk Import Indicators via CSV:</span>
         <input type="file" name="csv_file" accept=".csv" required class="form-control" style="width: auto; padding: 0.35rem 0.65rem; font-size: 0.82rem;">
       </div>
-      <button type="submit" class="btn btn-primary btn-sm">⬆️ Upload &amp; Recompute Risks</button>
+      <button type="submit" class="btn btn-primary btn-sm">Upload &amp; Recompute Risks</button>
     </form>
   </div>
 </div>
@@ -54,8 +53,8 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th style="width: 80px;">Roll No</th>
-          <th>Student Profile</th>
+          <th style="width: 80px; text-align: center;">Roll No</th>
+          <th style="text-align: left;">Student Profile</th>
           <th style="text-align: center;">Domain 4: LMS Activity</th>
           <th style="text-align: center;">Domain 5: Preparedness</th>
           <th style="text-align: center;">Domain 6: Collaboration</th>
@@ -66,16 +65,12 @@
         {% if students %}
           {% for student in students %}
           <tr>
-            <td style="font-weight: 700; color: #475569;">#{{ student.roll_no }}</td>
+            <td style="text-align: center; font-weight: 700; color: #475569;">#{{ student.roll_no }}</td>
             <td>
               <div class="student-cell">
                 <div class="student-avatar">{{ student.full_name[:2].upper() }}</div>
                 <div>
                   <div class="student-name">{{ student.full_name }}</div>
-                  <div style="font-size: 0.72rem; color: #64748b;">
-                    {% if student.repeat_course %}<span style="color: #dc2626; font-weight: 700;">Repeat Course</span> &bull; {% endif %}
-                    Credits: {{ student.credit_completion_pct if student.credit_completion_pct is not none else 90 }}%
-                  </div>
                 </div>
               </div>
             </td>
@@ -84,8 +79,8 @@
               <div style="color: #64748b;">Forum: <strong>{{ student.forum_responses if student.forum_responses is not none else 4 }}</strong> replies</div>
             </td>
             <td style="text-align: center; font-size: 0.82rem;">
-              <div>GPA: <strong>{{ student.prerequisite_gpa if student.prerequisite_gpa is not none else 3.0 }}</strong> / 4.0</div>
-              <div style="color: #64748b;">Diagnostic: {{ student.diagnostic_score if student.diagnostic_score is not none else 70 }}%</div>
+              <div>Diagnostic: <strong>{{ student.diagnostic_score if student.diagnostic_score is not none else 70 }}%</strong></div>
+              <div style="color: #64748b;">Mastery: {{ student.foundational_concept_mastery if student.foundational_concept_mastery is not none else 75 }}%</div>
             </td>
             <td style="text-align: center; font-size: 0.82rem;">
               <div>Teamwork: <strong>{{ student.peer_collaboration_score if student.peer_collaboration_score is not none else 80 }}%</strong></div>

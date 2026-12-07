@@ -36,6 +36,12 @@ class User(db.Model):
     def is_anonymous(self) -> bool:
         return False
 
+    @property
+    def username(self) -> str:
+        if self.full_name:
+            return self.full_name
+        return self.email
+
     def get_id(self) -> str:
         return str(self.id)
 
@@ -77,10 +83,8 @@ class Student(db.Model):
     full_name = db.Column(db.String(120), nullable=False)
     roll_no = db.Column(db.String(30), nullable=False)
     active = db.Column(db.Boolean, default=True, nullable=False)
-    prerequisite_gpa = db.Column(db.Float, default=3.0)
     diagnostic_score = db.Column(db.Float, default=70.0)
-    credit_completion_pct = db.Column(db.Float, default=90.0)
-    repeat_course = db.Column(db.Boolean, default=False)
+    foundational_concept_mastery = db.Column(db.Float, default=75.0)
     lms_inactivity_days = db.Column(db.Integer, default=1)
     forum_responses = db.Column(db.Integer, default=4)
     peer_collaboration_score = db.Column(db.Float, default=80.0)
@@ -221,8 +225,8 @@ class RiskConfig(db.Model):
     max_late_missing_submissions = db.Column(db.Integer, default=2, nullable=False)
     max_lms_inactivity_days = db.Column(db.Integer, default=7, nullable=False)
     min_forum_responses = db.Column(db.Integer, default=2, nullable=False)
-    min_prerequisite_grade = db.Column(db.Float, default=2.0, nullable=False)
     min_diagnostic_score = db.Column(db.Float, default=50.0, nullable=False)
+    min_mastery_score = db.Column(db.Float, default=50.0, nullable=False)
     min_peer_contribution_pct = db.Column(db.Float, default=10.0, nullable=False)
     min_collaboration_score = db.Column(db.Float, default=50.0, nullable=False)
     updated_at = db.Column(db.DateTime, default=utc_now, onupdate=utc_now, nullable=False)
@@ -249,15 +253,6 @@ class RiskResult(db.Model):
     preparedness_risk = db.Column(db.Float, default=0.0, nullable=False)
     collaboration_risk = db.Column(db.Float, default=0.0, nullable=False)
     nb_prediction = db.Column(db.String(30), default="Not At-Risk", nullable=False)
-    shap_base_val = db.Column(db.Float, default=0.0)
-    shap_att_val = db.Column(db.Float, default=0.0)
-    shap_marks_val = db.Column(db.Float, default=0.0)
-    shap_asg_val = db.Column(db.Float, default=0.0)
-    shap_lms_val = db.Column(db.Float, default=0.0)
-    shap_prep_val = db.Column(db.Float, default=0.0)
-    shap_peer_val = db.Column(db.Float, default=0.0)
-    shap_driver = db.Column(db.String(120), default="Balanced Profile")
-    counterfactual_recourse = db.Column(db.Text)
     computed_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     reasons = db.relationship(
         "RiskReason", backref="risk_result", lazy=True, cascade="all, delete-orphan"
@@ -291,3 +286,4 @@ class AuditLog(db.Model):
     ip_address = db.Column(db.String(45), nullable=True)
     details = db.Column(db.String(255), nullable=True)
     timestamp = db.Column(db.DateTime, default=utc_now, nullable=False, index=True)
+    user = db.relationship("User", foreign_keys=[user_id], lazy=True)

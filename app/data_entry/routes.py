@@ -431,13 +431,13 @@ def enter_assignments(assignment_id: int):
 
 
 # ----------------------------------------------------------------------
-# 2.5 Manage Extended Indicators
+# 2.5 Manage Student Indicators
 # ----------------------------------------------------------------------
 
 @data_entry_bp.route("/sections/<int:section_id>/indicators", methods=["GET"])
 @login_required
 def indicators(section_id: int):
-    """View and edit multi-dimensional extended indicators for students in a section."""
+    """View and edit multi-dimensional student indicators for students in a section."""
     section = verify_section_access(section_id)
     students = Student.query.filter_by(section_id=section_id, is_active=True).order_by(Student.roll_no.asc()).all()
 
@@ -455,7 +455,7 @@ def indicators(section_id: int):
 )
 @login_required
 def edit_indicators(student_id: int):
-    """Edit a student's extended indicators and recompute the section scores."""
+    """Edit a student's indicator fields and recompute section scores."""
     student = db.session.get(Student, student_id)
     if student is None or not student.active:
         abort(404)
@@ -465,10 +465,8 @@ def edit_indicators(student_id: int):
     if form.validate_on_submit():
         student.lms_inactivity_days = form.lms_inactivity_days.data
         student.forum_responses = form.forum_responses.data
-        student.prerequisite_gpa = form.prerequisite_gpa.data
         student.diagnostic_score = form.diagnostic_score.data
-        student.credit_completion_pct = form.credit_completion_pct.data
-        student.repeat_course = form.repeat_course.data
+        student.foundational_concept_mastery = form.foundational_concept_mastery.data
         student.peer_collaboration_score = form.peer_collaboration_score.data
         student.shared_contribution_pct = form.shared_contribution_pct.data
         recompute_section_risks(section.section_id)
@@ -477,10 +475,10 @@ def edit_indicators(student_id: int):
             get_current_user().teacher_id,
             "INDICATORS_UPDATED",
             f"student_id={student_id}",
-            f"Updated extended indicators for {student.full_name}",
+            f"Updated student indicators for {student.full_name}",
         )
         flash(
-            f"Extended indicators for '{student.full_name}' updated successfully.",
+            f"Student indicators for '{student.full_name}' updated successfully.",
             "success",
         )
         return redirect(url_for("data_entry.indicators", section_id=section.section_id))
@@ -510,10 +508,8 @@ def export_indicators_template(section_id: int):
     writer.writerow([
         sanitize_csv_value("Roll Number"),
         sanitize_csv_value("Full Name"),
-        sanitize_csv_value("Prerequisite GPA (0-4.0)"),
         sanitize_csv_value("Diagnostic Pre-Test (%)"),
-        sanitize_csv_value("Credit Completion (%)"),
-        sanitize_csv_value("Repeat Course (1/0)"),
+        sanitize_csv_value("Foundational Concept Mastery (%)"),
         sanitize_csv_value("LMS Inactivity (Days)"),
         sanitize_csv_value("Forum Responses"),
         sanitize_csv_value("Teamwork Rating (%)"),
@@ -524,10 +520,8 @@ def export_indicators_template(section_id: int):
         writer.writerow([
             sanitize_csv_value(s.roll_no),
             sanitize_csv_value(s.full_name),
-            sanitize_csv_value(str(s.prerequisite_gpa if s.prerequisite_gpa is not None else 3.0)),
             sanitize_csv_value(str(s.diagnostic_score if s.diagnostic_score is not None else 70.0)),
-            sanitize_csv_value(str(s.credit_completion_pct if s.credit_completion_pct is not None else 90.0)),
-            sanitize_csv_value("1" if s.repeat_course else "0"),
+            sanitize_csv_value(str(s.foundational_concept_mastery if s.foundational_concept_mastery is not None else 75.0)),
             sanitize_csv_value(str(s.lms_inactivity_days if s.lms_inactivity_days is not None else 1)),
             sanitize_csv_value(str(s.forum_responses if s.forum_responses is not None else 4)),
             sanitize_csv_value(str(s.peer_collaboration_score if s.peer_collaboration_score is not None else 80.0)),
@@ -556,15 +550,15 @@ def upload_indicators_csv(section_id: int):
     text = file.stream.read().decode("utf-8-sig")
     reader = csv.reader(io.StringIO(text))
     header = next(reader, None)
-    if header is None or len(header) < 10:
-        abort(400, description="The indicator CSV must contain all ten columns.")
+    if header is None or len(header) < 8:
+        abort(400, description="The indicator CSV must contain all eight columns.")
 
     updates = []
     for row_number, row in enumerate(reader, start=2):
         if not row:
             continue
-        if len(row) != 10:
-            abort(400, description=f"CSV row {row_number} must contain ten columns.")
+        if len(row) != 8:
+            abort(400, description=f"CSV row {row_number} must contain eight columns.")
         student = Student.query.filter_by(
             section_id=section_id, roll_no=row[0].strip()
         ).first()
@@ -574,33 +568,28 @@ def upload_indicators_csv(section_id: int):
             values = (
                 float(row[2]),
                 float(row[3]),
-                float(row[4]),
-                row[5].strip().lower() in ("1", "true", "yes"),
-                int(row[6]),
-                int(row[7]),
-                float(row[8]),
-                float(row[9]),
+                int(row[4]),
+                int(row[5]),
+                float(row[6]),
+                float(row[7]),
             )
         except ValueError:
             abort(400, description=f"CSV row {row_number} contains invalid numeric data.")
         if not (
-            0 <= values[0] <= 4
+            0 <= values[0] <= 100
             and 0 <= values[1] <= 100
-            and 0 <= values[2] <= 100
-            and values[4] >= 0
-            and values[5] >= 0
-            and 0 <= values[6] <= 100
-            and 0 <= values[7] <= 100
+            and values[2] >= 0
+            and values[3] >= 0
+            and 0 <= values[4] <= 100
+            and 0 <= values[5] <= 100
         ):
             abort(400, description=f"CSV row {row_number} contains out-of-range values.")
         updates.append((student, values))
 
     for student, values in updates:
         (
-            student.prerequisite_gpa,
             student.diagnostic_score,
-            student.credit_completion_pct,
-            student.repeat_course,
+            student.foundational_concept_mastery,
             student.lms_inactivity_days,
             student.forum_responses,
             student.peer_collaboration_score,
@@ -615,6 +604,6 @@ def upload_indicators_csv(section_id: int):
         f"section_id={section_id}",
         f"Bulk updated {len(updates)} student indicator profiles via CSV"
     )
-    flash(f"Successfully updated extended indicators for {len(updates)} students.", "success")
+    flash(f"Successfully updated student indicators for {len(updates)} students.", "success")
 
     return redirect(url_for("data_entry.indicators", section_id=section_id))

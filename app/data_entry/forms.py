@@ -5,7 +5,6 @@ Validation schemas for Student, Attendance, Assessment, and Assignment records.
 
 from flask_wtf import FlaskForm
 from wtforms import (
-    BooleanField,
     DateField,
     FloatField,
     IntegerField,
@@ -124,19 +123,14 @@ class StudentIndicatorsForm(FlaskForm):
         "Forum Responses",
         validators=[InputRequired(), NumberRange(min=0)],
     )
-    prerequisite_gpa = FloatField(
-        "Prerequisite GPA (0.0-4.0)",
-        validators=[InputRequired(), NumberRange(min=0.0, max=4.0)],
-    )
     diagnostic_score = FloatField(
         "Diagnostic Score (%)",
         validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
     )
-    credit_completion_pct = FloatField(
-        "Credit Completion (%)",
+    foundational_concept_mastery = FloatField(
+        "Foundational Concept Mastery (%)",
         validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
     )
-    repeat_course = BooleanField("Repeating this course")
     peer_collaboration_score = FloatField(
         "Peer Collaboration Score (%)",
         validators=[InputRequired(), NumberRange(min=0.0, max=100.0)],
