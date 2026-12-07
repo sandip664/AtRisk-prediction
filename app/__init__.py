@@ -12,6 +12,24 @@ def create_app(config_class=Config):
     login_manager.init_app(app)
     csrf.init_app(app)
 
+    with app.app_context():
+        db.create_all()
+        inspector = db.inspect(db.engine)
+        if "students" in inspector.get_table_names():
+            student_columns = {column["name"] for column in inspector.get_columns("students")}
+            if "foundational_concept_mastery" not in student_columns:
+                db.session.execute(db.text(
+                    "ALTER TABLE students ADD COLUMN foundational_concept_mastery FLOAT DEFAULT 75.0"
+                ))
+                db.session.commit()
+        if "risk_configs" in inspector.get_table_names():
+            config_columns = {column["name"] for column in inspector.get_columns("risk_configs")}
+            if "min_mastery_score" not in config_columns:
+                db.session.execute(db.text(
+                    "ALTER TABLE risk_configs ADD COLUMN min_mastery_score FLOAT DEFAULT 50.0"
+                ))
+                db.session.commit()
+
     from app.models import User
 
     @login_manager.user_loader

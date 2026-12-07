@@ -8,12 +8,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
   {% block head %}{% endblock %}
 </head>
-<body{% if request.endpoint == 'dashboard.index' %} class="dashboard-page"{% endif %}>
+<body{% if request.endpoint in ['dashboard.index'] or request.endpoint and request.endpoint.startswith('admin.') %} class="dashboard-page"{% endif %}>
 
   {% set is_auth_page = request.endpoint in ['auth.login', 'auth.register', 'auth.forgot_password'] %}
 
   <!-- Top Navigation Bar (Hidden on full-screen Login/Register pages) -->
-  {% if not is_auth_page and request.endpoint != 'dashboard.index' %}
+  {% if not is_auth_page and request.endpoint != 'dashboard.index' and not (request.endpoint and request.endpoint.startswith('admin.')) and request.endpoint != 'reports.at_risk_report' %}
   <header class="navbar">
     <a href="{{ url_for('dashboard.index') }}" class="navbar-brand">
       <img src="{{ url_for('static', filename='img/ku-logo.webp') }}" alt="University logo" class="brand-icon">
@@ -44,7 +44,7 @@
   {% endif %}
 
   <!-- Page Body Injected Here -->
-  <main class="{{ 'auth-main' if is_auth_page else 'standard-main' }}{% if request.endpoint == 'dashboard.index' %} dashboard-main{% endif %}">
+  <main class="{{ 'auth-main' if is_auth_page else 'standard-main' }}{% if request.endpoint == 'dashboard.index' or (request.endpoint and request.endpoint.startswith('admin.')) %} dashboard-main{% endif %}">
     {% block content %}{% endblock %}
   </main>
 

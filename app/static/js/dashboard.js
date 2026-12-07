@@ -4,12 +4,15 @@
   const navigationLinks = document.querySelectorAll('.sidebar-nav-link');
 
   if (overview && riskMonitor) {
-    function activateView(showMonitor) {
-      overview.hidden = showMonitor;
-      riskMonitor.hidden = !showMonitor;
+    const views = [overview, riskMonitor];
+
+    function activateView(activeViewId) {
+      views.forEach((view) => {
+        view.hidden = view.id !== activeViewId;
+      });
 
       navigationLinks.forEach((link) => {
-        const active = link.hash === (showMonitor ? '#student-risk-monitor' : '#dashboard-overview');
+        const active = link.hash === `#${activeViewId}`;
         link.classList.toggle('is-active', active);
         if (active) {
           link.setAttribute('aria-current', 'page');
@@ -24,22 +27,26 @@
       const filterParams = new URLSearchParams(window.location.search);
       const hasMonitorFilters = ['level', 'risk', 'q', 'search', 'sort']
         .some((name) => filterParams.has(name));
-      const showMonitor = hash === '#student-risk-monitor'
-        || hash === '#student-monitor'
+      let activeViewId = 'dashboard-overview';
+
+      if (hash === '#student-risk-monitor' || hash === '#student-monitor'
         || (hash !== '#dashboard-overview'
-          && (hasMonitorFilters || filterParams.get('tab') === 'monitor'));
-      activateView(showMonitor);
+          && (hasMonitorFilters || filterParams.get('tab') === 'monitor'))) {
+        activeViewId = 'student-risk-monitor';
+      }
+
+      activateView(activeViewId);
     };
 
     navigationLinks.forEach((link) => {
       link.addEventListener('click', (event) => {
-        const showMonitor = link.hash === '#student-risk-monitor';
-        if (link.hash !== '#dashboard-overview' && !showMonitor) {
+        const activeViewId = link.hash.slice(1);
+        if (!views.some((view) => view.id === activeViewId)) {
           return;
         }
 
         event.preventDefault();
-        activateView(showMonitor);
+        activateView(activeViewId);
         if (window.location.hash !== link.hash) {
           window.history.pushState(null, '', link.hash);
         }
@@ -125,28 +132,14 @@
     }
     indicatorsSection.appendChild(indicators);
 
-    const explanationSection = appendSection('Model explanation');
-    addTextElement(
-      explanationSection,
-      'p',
-      'modal-explanation',
-      `Naive Bayes signal: ${result.nb_prediction || 'Not available'}. ` +
-      `Leading SHAP driver: ${result.shap_driver || 'Not available'}` +
-      (result.shap_impact ? ` (+${result.shap_impact}% impact).` : '.')
-    );
-
-    const reasonsSection = appendSection('Signals and recommended next step');
+    const reasonsSection = appendSection('Risk signals');
     const reasons = Array.isArray(studentData.reasons) ? studentData.reasons : [];
-    const recourse = result.counterfactual_recourse;
-    if (recourse) {
-      addTextElement(reasonsSection, 'p', 'modal-explanation', `Suggested action: ${recourse}`);
-    }
     if (reasons.length) {
       const list = document.createElement('ul');
       list.className = 'modal-reason-list';
       reasons.forEach((reason) => addTextElement(list, 'li', '', reason));
       reasonsSection.appendChild(list);
-    } else if (!recourse) {
+    } else {
       addTextElement(reasonsSection, 'p', 'modal-explanation', 'No risk signals require follow-up.');
     }
 

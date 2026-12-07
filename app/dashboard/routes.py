@@ -1,12 +1,24 @@
-from collections import Counter, defaultdict
+from collections import Counter
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, abort, render_template, request
+from flask_login import current_user
 
 from app.models import Section, Student
 from app.security import teacher_or_admin_required
 
 
 dashboard_bp = Blueprint("dashboard", __name__)
+
+THRESHOLD_REASON_FACTORS = {
+    "ATTENDANCE",
+    "MARKS",
+    "FORMATIVE",
+    "ASSIGNMENT",
+    "LMS",
+    "PREPAREDNESS",
+    "COLLABORATION",
+    "GENERAL",
+}
 
 INDICATOR_NAMES = (
     "Attendance",
@@ -35,16 +47,6 @@ def _dashboard_student(student):
         result.preparedness_risk,
         result.collaboration_risk,
     )
-    shap_values = (
-        result.shap_att_val,
-        result.shap_marks_val,
-        result.shap_asg_val,
-        result.shap_lms_val,
-        result.shap_prep_val,
-        result.shap_peer_val,
-    )
-    impact = round(max(0.0, *(value or 0.0 for value in shap_values)))
-
     return {
         "student": {
             "student_id": student.student_id,
@@ -53,7 +55,11 @@ def _dashboard_student(student):
         },
         "level": level,
         "score": round(result.risk_score),
-        "reasons": [reason.message for reason in result.reasons],
+        "reasons": [
+            reason.message
+            for reason in result.reasons
+            if reason.factor in THRESHOLD_REASON_FACTORS
+        ],
         "indicators": [
             {
                 "name": name,
@@ -62,24 +68,21 @@ def _dashboard_student(student):
             }
             for name, risk in zip(INDICATOR_NAMES, risk_components)
         ],
-        "result": {
-            "nb_prediction": result.nb_prediction,
-            "shap_driver": result.shap_driver,
-            "shap_impact": impact,
-            "counterfactual_recourse": result.counterfactual_recourse or "",
-        },
     }
 
 
 @dashboard_bp.route("/dashboard")
 @teacher_or_admin_required
 def index():
-    sections = (
-        Section.query.filter_by(active=True)
-        .order_by(Section.section_name)
-        .all()
-    )
+    sections_query = Section.query.filter_by(active=True)
+    if current_user.role == "teacher":
+        sections_query = sections_query.filter_by(teacher_id=current_user.id)
+    sections = sections_query.order_by(Section.section_name).all()
     requested_section_id = request.args.get("section_id", type=int)
+    if requested_section_id is not None and not any(
+        section.section_id == requested_section_id for section in sections
+    ):
+        abort(403)
     current_section = next(
         (
             section
@@ -97,8 +100,6 @@ def index():
         "red_pct": 0,
         "yellow_pct": 0,
         "green_pct": 0,
-        "top_global_driver": None,
-        "global_top_impact": 0,
         "unscored": 0,
     }
     students_data = []
@@ -115,33 +116,12 @@ def index():
             if dashboard_student is not None:
                 students_data.append(dashboard_student)
         summary_counts = Counter(student["level"] for student in students_data)
-        driver_counts = Counter(
-            student["result"]["shap_driver"]
-            for student in students_data
-            if student["level"] != "GREEN" and student["result"]["shap_driver"]
-        )
-        driver_impacts = defaultdict(list)
-        for student in students_data:
-            driver = student["result"]["shap_driver"]
-            if student["level"] != "GREEN" and driver:
-                driver_impacts[driver].append(student["result"]["shap_impact"])
-
-        top_global_driver = driver_counts.most_common(1)[0][0] if driver_counts else None
         summary.update(
             {
                 "total": len(students),
                 "red": summary_counts["RED"],
                 "yellow": summary_counts["YELLOW"],
                 "green": summary_counts["GREEN"],
-                "top_global_driver": top_global_driver,
-                "global_top_impact": (
-                    round(
-                        sum(driver_impacts[top_global_driver])
-                        / len(driver_impacts[top_global_driver])
-                    )
-                    if top_global_driver
-                    else 0
-                ),
                 "unscored": len(students) - len(students_data),
             }
         )

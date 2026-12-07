@@ -45,7 +45,7 @@
     </a>
     <form method="POST" action="{{ url_for('scoring.recalculate', section_id=current_section.section_id) }}" style="display: inline-block;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="btn btn-primary btn-sm" title="Recompute risk formulas and SHAP values on all student records">
+      <button type="submit" class="btn btn-primary btn-sm" title="Recompute risk formulas on all student records">
         Update / Recompute
       </button>
     </form>
@@ -75,38 +75,6 @@
       <span><strong>{{ summary.total }}</strong> Enrolled Students</span>
     </div>
   </div>
-</div>
-
-<!-- Intuitive Cohort Trend Summary Banner (Demystified XAI) -->
-<div class="cohort-insight-banner">
-  <div class="insight-main-row">
-    <div class="insight-content-left">
-      <div>
-        <div class="insight-title-line">Cohort Trend Summary</div>
-        <div class="insight-description">
-          {% if summary.top_global_driver %}
-            Most students needing attention this week are falling behind in <strong>{{ summary.top_global_driver }}</strong>.
-          {% else %}
-            The class cohort is progressing steadily with academic indicators within expected thresholds.
-          {% endif %}
-        </div>
-      </div>
-    </div>
-    <div>
-      <span class="action-chip" style="font-size: 0.76rem; border-color: #bfdbfe; background: #ffffff; color: #1e40af;">
-        6 Indicators Monitored
-      </span>
-    </div>
-  </div>
-
-  <details class="insight-details-toggle">
-    <summary>View explanation details (SHAP baseline &amp; cohort metrics)</summary>
-    <div class="insight-details-body">
-      <div>&bull; Primary cohort risk driver: <strong>{{ summary.top_global_driver }}</strong> (Mean cohort impact: +{{ summary.global_top_impact }}% risk contribution)</div>
-      <div>&bull; Additive Efficiency verified across all 6 domains (&sum; &phi;<sub>i</sub> = f(x) - E[f(x)])</div>
-      <div>&bull; Dual-model concordance: Gaussian Naive Bayes verification running in parallel with multi-domain engine</div>
-    </div>
-  </details>
 </div>
 
 <!-- Summary Cards (KPIs) -->
@@ -144,7 +112,7 @@
       <span class="kpi-tag kpi-tag-green">{{ summary.green_pct }}%</span>
     </div>
     <div class="kpi-value" style="color: var(--risk-green-dark);">{{ summary.green }}</div>
-    <div class="kpi-sub">Satisfies Baseline Standards</div>
+    <div class="kpi-sub">Satisfies standard thresholds</div>
   </a>
 </div>
 
@@ -164,8 +132,8 @@
     <a href="{{ url_for('data_entry.assignments_list', section_id=current_section.section_id) }}" class="action-chip">
       <span>+ Record Coursework</span>
     </a>
-    <a href="{{ url_for('data_entry.indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage Extended Indicators (LMS Inactivity, Academic Preparedness, Peer Collaboration)">
-      <span>Extended Indicators</span>
+    <a href="{{ url_for('data_entry.indicators', section_id=current_section.section_id) }}" class="action-chip" title="Manage student indicator data">
+      <span>Student Indicators</span>
     </a>
   </div>
 
@@ -237,7 +205,7 @@
           <th>Student</th>
           <th style="width: 130px;">Risk Status</th>
           <th style="width: 130px;">Risk Score</th>
-          <th>Primary Reason (Plain English)</th>
+          <th>Primary Reason</th>
           <th style="width: 140px; text-align: right;">Action</th>
         </tr>
       </thead>
@@ -254,9 +222,6 @@
                   <div class="student-name">{{ item.student.full_name }}</div>
                   <div class="student-meta-sub">
                     <span>#{{ item.student.roll_no }}</span>
-                    {% if item.result and item.result.nb_prediction == 'At-Risk' %}
-                      <span class="badge-nb" title="Gaussian Naive Bayes concordant at-risk signal">NB Signal</span>
-                    {% endif %}
                   </div>
                 </div>
               </div>
@@ -287,23 +252,12 @@
               <div class="reason-primary-box">
                 {% if item.level != 'GREEN' %}
                   <div class="factor-badge-group">
-                    {% if item.result and item.result.shap_driver %}
-                      <span class="factor-badge factor-badge-driver" title="Top SHAP contributor to academic risk">
-                        Top Driver: {{ item.result.shap_driver }}
-                      </span>
-                    {% endif %}
                     {% if item.reasons %}
                       {% for r in item.reasons[:2] %}
                         <span class="factor-badge">{{ r }}</span>
                       {% endfor %}
                     {% endif %}
                   </div>
-
-                  {% if item.result and item.result.counterfactual_recourse %}
-                  <div class="recourse-hint" title="Recommended minimum improvement required to reach on-track status">
-                    <span><strong>Target:</strong> {{ item.result.counterfactual_recourse }}</span>
-                  </div>
-                  {% endif %}
                 {% else %}
                   <span style="color: #10b981; font-size: 0.84rem; font-weight: 500;">
                     On track &bull; All indicators within healthy range
@@ -344,7 +298,7 @@
     <div class="modal-header">
       <div id="modalStudentHeader">
         <h3 id="modalStudentName" style="font-size: 1.25rem; font-weight: 800; color: #0f172a;">Student Diagnostic</h3>
-        <p id="modalStudentSubtitle" style="font-size: 0.85rem; color: #64748b; margin-top: 0.2rem;">Detailed risk breakdown and SHAP explainability analysis</p>
+        <p id="modalStudentSubtitle" style="font-size: 0.85rem; color: #64748b; margin-top: 0.2rem;">Detailed academic risk breakdown</p>
       </div>
       <button type="button" id="modalClose" class="modal-close" title="Close modal">&times;</button>
     </div>
