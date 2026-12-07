@@ -19,6 +19,17 @@ from app.models import Student
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/reports")
 
+THRESHOLD_REASON_FACTORS = {
+    "ATTENDANCE",
+    "MARKS",
+    "FORMATIVE",
+    "ASSIGNMENT",
+    "LMS",
+    "PREPAREDNESS",
+    "COLLABORATION",
+    "GENERAL",
+}
+
 
 @reports_bp.route("/sections/<int:section_id>")
 @login_required
@@ -39,7 +50,11 @@ def at_risk_report(section_id: int):
     for s in students:
         latest = s.latest_risk_result()
         if latest and latest.risk_level in ("RED", "YELLOW"):
-            reasons = [r.message for r in latest.reasons]
+            reasons = [
+                r.message
+                for r in latest.reasons
+                if r.factor in THRESHOLD_REASON_FACTORS
+            ]
 
             # Educational intervention recommendation logic across all 6 domains
             interventions = []
@@ -63,16 +78,6 @@ def at_risk_report(section_id: int):
                 "result": latest,
                 "score": latest.risk_score,
                 "level": latest.risk_level,
-                "nb_prediction": latest.nb_prediction,
-                "shap_driver": latest.shap_driver or "Balanced",
-                "counterfactual_recourse": latest.counterfactual_recourse or "",
-                "shap_base_val": latest.shap_base_val or 0.0,
-                "shap_att_val": latest.shap_att_val or 0.0,
-                "shap_marks_val": latest.shap_marks_val or 0.0,
-                "shap_asg_val": latest.shap_asg_val or 0.0,
-                "shap_lms_val": latest.shap_lms_val or 0.0,
-                "shap_prep_val": latest.shap_prep_val or 0.0,
-                "shap_peer_val": latest.shap_peer_val or 0.0,
                 "attendance_risk": latest.attendance_risk or 0.0,
                 "marks_risk": latest.marks_risk or 0.0,
                 "assignment_risk": latest.assignment_risk or 0.0,
@@ -126,16 +131,6 @@ def export_csv(section_id: int):
         sanitize_csv_value("Subject"),
         sanitize_csv_value("Risk Score (%)"),
         sanitize_csv_value("Risk Level"),
-        sanitize_csv_value("Naive Bayes Prediction"),
-        sanitize_csv_value("SHAP Primary Driver"),
-        sanitize_csv_value("Actionable Counterfactual Recourse"),
-        sanitize_csv_value("SHAP Base Risk (%)"),
-        sanitize_csv_value("SHAP Att Impact phi (%)"),
-        sanitize_csv_value("SHAP Marks Impact phi (%)"),
-        sanitize_csv_value("SHAP Asg Impact phi (%)"),
-        sanitize_csv_value("SHAP LMS Impact phi (%)"),
-        sanitize_csv_value("SHAP Prep Impact phi (%)"),
-        sanitize_csv_value("SHAP Peer Impact phi (%)"),
         sanitize_csv_value("Attendance Risk (%)"),
         sanitize_csv_value("Formative Assessment Risk (%)"),
         sanitize_csv_value("Coursework Risk (%)"),
@@ -148,7 +143,11 @@ def export_csv(section_id: int):
     for s in students:
         latest = s.latest_risk_result()
         if latest:
-            reasons_str = "; ".join([r.message for r in latest.reasons])
+            reasons_str = "; ".join(
+                r.message
+                for r in latest.reasons
+                if r.factor in THRESHOLD_REASON_FACTORS
+            )
             writer.writerow([
                 sanitize_csv_value(s.roll_no),
                 sanitize_csv_value(s.full_name),
@@ -156,16 +155,6 @@ def export_csv(section_id: int):
                 sanitize_csv_value(section.subject_name),
                 sanitize_csv_value(f"{latest.risk_score:.1f}"),
                 sanitize_csv_value(latest.risk_level),
-                sanitize_csv_value(latest.nb_prediction),
-                sanitize_csv_value(latest.shap_driver or "Balanced"),
-                sanitize_csv_value(latest.counterfactual_recourse or "On Track"),
-                sanitize_csv_value(f"{(latest.shap_base_val or 0.0):.1f}"),
-                sanitize_csv_value(f"{(latest.shap_att_val or 0.0):.1f}"),
-                sanitize_csv_value(f"{(latest.shap_marks_val or 0.0):.1f}"),
-                sanitize_csv_value(f"{(latest.shap_asg_val or 0.0):.1f}"),
-                sanitize_csv_value(f"{(latest.shap_lms_val or 0.0):.1f}"),
-                sanitize_csv_value(f"{(latest.shap_prep_val or 0.0):.1f}"),
-                sanitize_csv_value(f"{(latest.shap_peer_val or 0.0):.1f}"),
                 sanitize_csv_value(f"{(latest.attendance_risk or 0.0):.1f}"),
                 sanitize_csv_value(f"{(latest.marks_risk or 0.0):.1f}"),
                 sanitize_csv_value(f"{(latest.assignment_risk or 0.0):.1f}"),

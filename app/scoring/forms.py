@@ -5,7 +5,7 @@ across all 6 operationalized indicator domains (Proposal Table 1).
 """
 
 from flask_wtf import FlaskForm
-from wtforms import FloatField, IntegerField, BooleanField, SubmitField
+from wtforms import FloatField, IntegerField, SubmitField
 from wtforms.validators import DataRequired, NumberRange, ValidationError, Optional
 
 
@@ -38,7 +38,7 @@ class RiskConfigForm(FlaskForm):
         ]
     )
 
-    # Domains 4-6: Extended Indicators
+    # Domains 4-6: Additional Indicators
     w_lms = FloatField(
         "Domain 4: LMS & Digital Resource Weight",
         default=0.10,
@@ -63,11 +63,6 @@ class RiskConfigForm(FlaskForm):
             NumberRange(min=0.0, max=1.0, message="Weight must be between 0.0 and 1.0")
         ]
     )
-    include_extended_indicators = BooleanField(
-        "Include Extended Indicators in Scoring",
-        default=True,
-    )
-
     # Traffic Light Boundaries
     red_threshold = FloatField(
         "High Risk (Red) Threshold",
@@ -149,13 +144,13 @@ class RiskConfigForm(FlaskForm):
     )
 
     # Domain 5 Thresholds
-    min_prerequisite_grade = FloatField(
-        "Minimum Prerequisite GPA (0.0-4.0)",
-        default=2.0,
-        validators=[DataRequired(), NumberRange(min=0.0, max=4.0)]
-    )
     min_diagnostic_score = FloatField(
         "Minimum Week-1 Diagnostic Score (%)",
+        default=50.0,
+        validators=[DataRequired(), NumberRange(min=10.0, max=100.0)]
+    )
+    min_mastery_score = FloatField(
+        "Minimum Foundational Concept Mastery (%)",
         default=50.0,
         validators=[DataRequired(), NumberRange(min=10.0, max=100.0)]
     )

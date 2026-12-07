@@ -5,7 +5,6 @@
 <div class="page-header">
   <div>
     <h1 class="page-title">6-Domain Risk Scoring Configuration &bull; {{ section.section_name }}</h1>
-    <p class="page-subtitle">Configure mathematical indicator weights, traffic-light thresholds, and operationalized warning cutoffs (Proposal Table 1).</p>
   </div>
   <div>
     <a href="{{ url_for('dashboard.index', section_id=section.section_id) }}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
@@ -14,19 +13,6 @@
 
 <div style="max-width: 860px; margin: 0 auto;">
   <div class="card" style="padding: 1.75rem;">
-    <!-- Multi-Dimensional Mathematical Foundation Callout -->
-    <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 1.1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.88rem; color: #1e3a8a;">
-      <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem;">
-        Multi-Dimensional Weighted Risk Scoring Formula (Section 4.5.1):
-      </div>
-      <div style="font-family: monospace; font-size: 0.82rem; background: white; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #bfdbfe; margin-top: 0.35rem;">
-        RiskScore = &sum; [ w<sub>k</sub> &times; r<sub>k</sub>(s, t) ] &divide; &sum; w<sub>k</sub> &isin; [0, 100]
-      </div>
-      <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #3b82f6; line-height: 1.4;">
-        Combines <strong>Core Register Indicators</strong> (Attendance, Marks, and Assignments) with <strong>Extended Indicators</strong> (LMS Engagement, Academic Preparedness, and Peer Collaboration).
-      </div>
-    </div>
-
     <form method="POST" action="{{ url_for('scoring.scoring_settings', section_id=section.section_id) }}" class="scoring-settings-form">
       {{ form.hidden_tag() }}
 
@@ -61,12 +47,8 @@
       </div>
 
       <!-- 2. Extended Indicator Weights -->
-      <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; display: flex; align-items: center; justify-content: space-between;">
-        <span>2. Extended Indicator Weights</span>
-        <label style="font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-          {{ form.include_extended_indicators() }}
-          <span>Include Extended Indicators in Composite Score</span>
-        </label>
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem;">
+        2. Extended Indicator Weights
       </h3>
       <div class="scoring-grid scoring-grid-three">
         <div class="form-group">
@@ -158,13 +140,13 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="min_prerequisite_grade">{{ form.min_prerequisite_grade.label }}</label>
-          {{ form.min_prerequisite_grade(class="form-control", step="0.1", min="0", max="4") }}
+          <label class="form-label" for="min_diagnostic_score">{{ form.min_diagnostic_score.label }}</label>
+          {{ form.min_diagnostic_score(class="form-control", step="1.0") }}
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="min_diagnostic_score">{{ form.min_diagnostic_score.label }}</label>
-          {{ form.min_diagnostic_score(class="form-control", step="1.0") }}
+          <label class="form-label" for="min_mastery_score">{{ form.min_mastery_score.label }}</label>
+          {{ form.min_mastery_score(class="form-control", step="1.0", min="0", max="100") }}
         </div>
 
         <div class="form-group">
