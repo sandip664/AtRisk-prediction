@@ -4,7 +4,7 @@ from werkzeug.security import generate_password_hash
 from app.extensions import db
 from app.models import AuditLog, Section, User
 from app.admin.forms import SectionForm, TeacherForm
-from app.security import admin_required
+from app.security import admin_required, log_audit, get_current_user
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -13,19 +13,27 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 @admin_bp.route("/")
 @admin_required
 def index():
-    recent_logs = AuditLog.query.order_by(AuditLog.timestamp.desc()).limit(5).all()
-    security_status = {
-        "debug_mode": False,
-        "secret_key_length": len(__import__("flask").current_app.config["SECRET_KEY"]),
-        "session_cookie_httponly": True,
-        "session_cookie_samesite": "Lax",
-    }
+    recent_logs = (
+        AuditLog.query
+        .outerjoin(User, AuditLog.user_id == User.id)
+        .order_by(AuditLog.timestamp.desc())
+        .limit(5)
+        .all()
+    )
+    teachers = (
+        User.query
+        .filter_by(role="teacher", active=True)
+        .order_by(User.full_name)
+        .all()
+    )
+    sections = Section.query.filter_by(active=True).order_by(Section.section_name).all()
     return render_template(
         "admin/index.html",
-        total_teachers=User.query.count(),
+        total_teachers=User.query.filter_by(role="teacher").count(),
         total_sections=Section.query.count(),
         recent_logs=recent_logs,
-        security_status=security_status,
+        teachers=teachers,
+        sections=sections,
     )
 
 
@@ -71,7 +79,7 @@ def toggle_user_status(teacher_id):
 @admin_required
 def sections():
     form = SectionForm()
-    teachers = User.query.order_by(User.full_name).all()
+    teachers = User.query.filter_by(role="teacher", active=True).order_by(User.full_name).all()
     form.teacher_id.choices = [(teacher.id, teacher.full_name) for teacher in teachers]
     if form.validate_on_submit():
         db.session.add(
@@ -97,9 +105,53 @@ def sections():
 @admin_required
 def audit_logs():
     page = request.args.get("page", 1, type=int)
-    logs = AuditLog.query.order_by(AuditLog.timestamp.desc()).paginate(
+    logs = (
+        AuditLog.query
+        .outerjoin(User, AuditLog.user_id == User.id)
+        .order_by(AuditLog.timestamp.desc())
+        .paginate(
         page=page,
         per_page=20,
         error_out=False,
+        )
     )
     return render_template("admin/audit_logs.html", logs=logs)
+
+
+@admin_bp.route("/assign-teacher", methods=["POST"])
+@admin_required
+def assign_teacher():
+    section_id = request.form.get("section_id", type=int)
+    teacher_id = request.form.get("teacher_id", type=int)
+    section = db.session.get(Section, section_id) if section_id else None
+
+    if section is None:
+        flash("Section not found.", "danger")
+        return redirect(url_for("admin.index"))
+
+    if teacher_id:
+        teacher = db.session.get(User, teacher_id)
+        if teacher is None or teacher.role != "teacher" or not teacher.active:
+            flash("A valid active teacher must be selected.", "danger")
+            return redirect(url_for("admin.index"))
+        section.teacher_id = teacher.id
+        action = "TEACHER_ASSIGNED"
+        details = f"Section '{section.section_name}' assigned to {teacher.full_name}."
+    else:
+        section.teacher_id = None
+        action = "TEACHER_UNASSIGNED"
+        details = f"Teacher unassigned from section '{section.section_name}'."
+
+    db.session.commit()
+    log_audit(
+        get_current_user().teacher_id,
+        action,
+        f"section_id={section.section_id}",
+        details,
+    )
+    flash(
+        "Teacher unassigned successfully." if teacher_id is None
+        else "Teacher assigned successfully.",
+        "success",
+    )
+    return redirect(url_for("admin.index"))

@@ -2,6 +2,32 @@
 {% block title %}System Audit Logs - Admin Console{% endblock %}
 
 {% block content %}
+<aside class="dashboard-sidebar" aria-label="Admin sidebar">
+  <a href="{{ url_for('admin.index') }}" class="sidebar-brand">
+    <img src="{{ url_for('static', filename='img/logo-KU.png') }}" alt="University logo" class="brand-icon">
+    <span>
+      <span class="brand-title">At-Risk Students Early-Warning</span>
+      <span class="brand-subtitle">Department of STEAM Education</span>
+    </span>
+  </a>
+  <div class="sidebar-profile">
+    <span class="sidebar-profile-name">{{ current_user.full_name }}</span>
+    <span class="sidebar-profile-email">{{ current_user.email }}</span>
+    <form method="POST" action="{{ url_for('auth.logout') }}" class="nav-logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="nav-btn nav-btn-outline">Logout</button>
+    </form>
+  </div>
+  <nav class="sidebar-navigation" aria-label="Admin navigation">
+    <a href="{{ url_for('admin.index') }}" class="sidebar-nav-link">Admin Overview</a>
+    <a href="{{ url_for('admin.index') }}#teacher-section-assignment" class="sidebar-nav-link">Teacher &amp; Section Assignment</a>
+    <a href="{{ url_for('admin.users') }}" class="sidebar-nav-link">Manage Teachers</a>
+    <a href="{{ url_for('admin.sections') }}" class="sidebar-nav-link">Class Sections</a>
+    <a href="{{ url_for('admin.audit_logs') }}" class="sidebar-nav-link is-active" aria-current="page">Full Audit Trail</a>
+  </nav>
+</aside>
+
+<div class="dashboard-content admin-content">
 <div class="page-header">
   <div>
     <h1 class="page-title">Security &amp; Operational Audit Trail</h1>
@@ -23,10 +49,8 @@
         <tr>
           <th style="width: 170px;">Timestamp (UTC)</th>
           <th style="width: 170px;">Action Event</th>
-          <th style="width: 160px;">Target Resource</th>
-          <th style="width: 130px;">IP Address</th>
-          <th style="width: 120px;">User ID</th>
-          <th>Event Context / Details</th>
+          <th style="width: 180px;">Username</th>
+          <th style="text-align: left;">Event Context / Details</th>
         </tr>
       </thead>
       <tbody>
@@ -35,15 +59,13 @@
           <tr>
             <td style="font-size: 0.8rem; color: #475569;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
             <td style="font-weight: 700; font-size: 0.82rem; color: #1e3a8a;">{{ log.action }}</td>
-            <td style="font-size: 0.82rem; color: #334155;">{{ log.resource }}</td>
-            <td style="font-size: 0.82rem; font-family: monospace;">{{ log.ip_address or '-' }}</td>
-            <td style="font-size: 0.82rem;">{{ log.user_id or 'System' }}</td>
+            <td style="font-size: 0.82rem; color: #334155;">{{ log.user.username if log.user else 'System' }}</td>
             <td style="font-size: 0.82rem; color: var(--text-muted);">{{ log.details or '-' }}</td>
           </tr>
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+            <td colspan="4" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
               No audit log entries recorded.
             </td>
           </tr>
@@ -69,5 +91,6 @@
     </div>
   </div>
   {% endif %}
+</div>
 </div>
 {% endblock %}

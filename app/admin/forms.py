@@ -19,5 +19,5 @@ class SectionForm(FlaskForm):
     section_name = StringField("Section Name", validators=[DataRequired()])
     subject_name = StringField("Subject Name", validators=[DataRequired()])
     academic_year = StringField("Academic Year", validators=[DataRequired()])
-    teacher_id = SelectField("Assigned Teacher", coerce=int, validators=[DataRequired()])
+    teacher_id = SelectField("Assigned Teacher", coerce=int, choices=[], validators=[DataRequired()])
     submit = SubmitField("Create Section")

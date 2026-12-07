@@ -37,6 +37,8 @@ def verify_section_access(section_id):
         abort(403)
     if not section.active:
         abort(404)
+    if current_user.role == "teacher" and section.teacher_id != current_user.id:
+        abort(403)
     return section
 
 
