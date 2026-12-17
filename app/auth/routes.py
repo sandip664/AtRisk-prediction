@@ -1,7 +1,7 @@
 from urllib.parse import urlsplit
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import login_required, login_user, logout_user
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
@@ -31,6 +31,9 @@ def _safe_next_url(target):
 @auth_bp.route("/", methods=["GET", "POST"])
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.index"))
+
     form = RegistrationForm()
     if form.validate_on_submit():
         if User.query.filter_by(email=form.email.data).first():
@@ -52,6 +55,9 @@ def register():
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard.index"))
+
     form = LoginForm()
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data).first()
@@ -62,6 +68,8 @@ def login():
             and password is not None
             and check_password_hash(user.password_hash, password)
         ):
+            session.clear()
+            session.permanent = True
             login_user(user, remember=bool(form.remember.data))
             flash("Logged in successfully!", "success")
             next_page = request.args.get("next")
@@ -79,6 +87,7 @@ def login():
 @login_required
 def logout():
     logout_user()
+    session.clear()
     flash("You have been logged out.", "success")
     return redirect(url_for("auth.login"))
 
