@@ -1,7 +1,7 @@
 from collections import Counter
 
 from flask import Blueprint, abort, render_template, request
-from flask_login import current_user
+from flask_login import current_user, login_required
 
 from app.models import Section, Student
 from app.security import teacher_or_admin_required
@@ -72,6 +72,7 @@ def _dashboard_student(student):
 
 
 @dashboard_bp.route("/dashboard")
+@login_required
 @teacher_or_admin_required
 def index():
     sections_query = Section.query.filter_by(active=True)
