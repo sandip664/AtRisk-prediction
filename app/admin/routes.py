@@ -1,4 +1,5 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import login_required
 from werkzeug.security import generate_password_hash
 
 from app.extensions import db
@@ -11,6 +12,7 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 @admin_bp.route("/")
+@login_required
 @admin_required
 def index():
     recent_logs = (
@@ -38,6 +40,7 @@ def index():
 
 
 @admin_bp.route("/users", methods=["GET", "POST"])
+@login_required
 @admin_required
 def users():
     form = TeacherForm()
@@ -65,6 +68,7 @@ def users():
 
 
 @admin_bp.route("/users/<int:teacher_id>/toggle", methods=["POST"])
+@login_required
 @admin_required
 def toggle_user_status(teacher_id):
     user = db.session.get(User, teacher_id)
@@ -76,6 +80,7 @@ def toggle_user_status(teacher_id):
 
 
 @admin_bp.route("/sections", methods=["GET", "POST"])
+@login_required
 @admin_required
 def sections():
     form = SectionForm()
@@ -102,6 +107,7 @@ def sections():
 
 
 @admin_bp.route("/audit-logs")
+@login_required
 @admin_required
 def audit_logs():
     page = request.args.get("page", 1, type=int)
@@ -119,6 +125,7 @@ def audit_logs():
 
 
 @admin_bp.route("/assign-teacher", methods=["POST"])
+@login_required
 @admin_required
 def assign_teacher():
     section_id = request.form.get("section_id", type=int)
