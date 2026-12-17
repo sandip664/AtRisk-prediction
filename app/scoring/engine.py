@@ -69,7 +69,8 @@ class SimpleGaussianNB:
                 log_prob += math.log(max(prob_x, 1e-12))
             log_probs[c] = log_prob
 
-        # Softmax for normalized posterior probability
+        # Softmax for normalized posterior Probability
+
         max_lp = max(log_probs.values())
         exp_0 = math.exp(log_probs[0] - max_lp)
         exp_1 = math.exp(log_probs[1] - max_lp)
