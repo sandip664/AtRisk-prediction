@@ -1133,7 +1133,66 @@ html {
   margin-right: 0;
 }
 
+main.standard-main .form-control {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.roster-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1.5rem;
+  align-items: start;
+  box-sizing: border-box;
+}
+
+.roster-split-grid > .card {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.roster-form-card {
+  padding: 1.25rem;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.roster-form-title {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.roster-form-card *,
+.roster-form-card .form-group,
+.roster-form-card .form-control,
+.roster-form-card input,
+.roster-form-card select,
+.roster-form-card textarea,
+.roster-form-card button,
+.roster-form-card .btn {
+  box-sizing: border-box;
+}
+
+.roster-form-card form,
+.roster-form-card .form-group,
+.roster-form-card .form-control,
+.roster-form-card input:not([type="hidden"]),
+.roster-form-card select,
+.roster-form-card textarea,
+.roster-form-card button,
+.roster-form-card .btn {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+
 @media (max-width: 860px) {
+  .roster-split-grid {
+    grid-template-columns: 1fr;
+  }
+
   .admin-assignment-form {
     grid-template-columns: 1fr;
   }
