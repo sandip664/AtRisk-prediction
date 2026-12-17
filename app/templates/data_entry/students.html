@@ -12,7 +12,7 @@
   </div>
 </div>
 
-<div style="display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start;">
+<div class="roster-split-grid">
   <!-- Student Roster Table -->
   <div class="card">
     <div class="card-header">
@@ -67,8 +67,8 @@
   </div>
 
   <!-- Add Student Form -->
-  <div class="card" style="padding: 1.25rem;">
-    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;">Add New Student</h3>
+  <div class="card roster-form-card">
+    <h3 class="roster-form-title">Add New Student</h3>
     <form method="POST" action="{{ url_for('data_entry.students_list', section_id=section.section_id) }}">
       {{ form.hidden_tag() }}
 
